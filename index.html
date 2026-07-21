@@ -1,0 +1,2671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>momo（叫花叽）的工具库</title>
+    <style>
+        :root {
+            --bg: #F5F9F2;
+            --card-bg: #FCFAF5;
+            --border-soft: #D9E8D7;
+            --border-dash: #9DBBA0;
+            --text-title: #4A6F48;
+            --text-sub: #7A9678;
+            --accent-block: #E4F0E2;
+            --shadow-sm: 0 4px 12px rgba(74, 111, 72, 0.06);
+            --shadow-md: 0 8px 28px rgba(74, 111, 72, 0.10);
+            --shadow-lg: 0 16px 40px rgba(74, 111, 72, 0.14);
+            --radius-sm: 14px;
+            --radius: 20px;
+            --radius-lg: 28px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+            background: var(--bg);
+            background-image:
+                radial-gradient(ellipse at 20% 10%, rgba(157,187,160,0.18) 0%, transparent 55%),
+                radial-gradient(ellipse at 78% 88%, rgba(180,200,170,0.14) 0%, transparent 55%);
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; padding: 20px;
+        }
+        .app-shell { width: 100%; max-width: 720px; }
+        .main-view {
+            background: var(--card-bg); border: 4px dashed var(--border-dash);
+            border-radius: var(--radius-lg); padding: 32px 30px 24px;
+            box-shadow: var(--shadow-lg); position: relative;
+            animation: fadeSlideIn 0.5s ease-out;
+        }
+        @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+        .main-view::before {
+            content: "✦"; position: absolute; top: -16px; right: 28px;
+            font-size: 32px; color: #9DBBA0; opacity: 0.7;
+            animation: twinkle 3s ease-in-out infinite;
+        }
+        @keyframes twinkle { 0%,100%{opacity:0.45;} 50%{opacity:0.9;} }
+        .header-area { margin-bottom: 6px; }
+        .header-area .icon-row { display: flex; align-items: center; gap: 10px; }
+        .header-area .mascot { font-size: 36px; animation: bounce 2s ease-in-out infinite; }
+        @keyframes bounce { 0%,100%{transform:translateY(0);} 30%{transform:translateY(-10px);} }
+        .header-area h1 { font-size: 24px; color: var(--text-title); font-weight: 800; }
+        .header-area .subtitle { color: var(--text-sub); font-size: 13.5px; margin-top: 4px; }
+        .divider { border: none; border-top: 2px dashed var(--border-soft); margin: 18px 0 20px; opacity: 0.7; }
+        .tools-grid { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 18px; }
+        .tool-card {
+            flex: 1 1 calc(50% - 7px); min-width: 140px;
+            background: #fff; border: 2px solid var(--border-soft);
+            border-radius: var(--radius); padding: 18px 16px;
+            cursor: pointer; transition: 0.2s; text-align: center;
+            box-shadow: var(--shadow-sm); user-select: none;
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+        }
+        .tool-card:hover { border-color: var(--border-dash); transform: translateY(-3px); background: #fafff8; }
+        .tool-card:active { transform: scale(0.96); }
+        .tool-card .tool-icon { font-size: 40px; }
+        .tool-card .tool-name { font-weight: 700; font-size: 14.5px; color: var(--text-title); }
+        .tool-card .tool-hint { font-size: 11px; color: #a0b89e; }
+        .card-tint-1 { border-left: 4px solid #b8d4b0; } .card-tint-2 { border-left: 4px solid #c4cfa8; }
+        .card-tint-3 { border-left: 4px solid #d0c8a4; } .card-tint-4 { border-left: 4px solid #bcc8b8; }
+        .card-tint-5 { border-left: 4px solid #c0d0bc; } .card-tint-6 { border-left: 4px solid #b5c9ad; }
+        .card-tint-7 { border-left: 4px solid #c8d4b6; } .card-tint-8 { border-left: 4px solid #bac8a8; }
+        .card-tint-9 { border-left: 4px solid #c6d0b4; }
+        .empty-state { text-align: center; padding: 20px; color: #b0c4ad; display: none; }
+        .empty-state.show { display: block; }
+        .copyright-block {
+            margin-top: 8px; padding: 14px 16px; background: #f9fbf7;
+            border: 1.5px dashed #e0ece0; border-radius: var(--radius-sm);
+            font-size: 11px; color: #889f85; line-height: 1.7;
+        }
+        .copyright-block strong { color: #5a7a55; }
+        .tool-view {
+            display: none; background: var(--card-bg); border: 4px dashed var(--border-dash);
+            border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); overflow: hidden;
+        }
+        .tool-view.active { display: block; }
+        .tool-navbar {
+            display: flex; align-items: center; gap: 12px; padding: 14px 20px;
+            background: #f9fbf7; border-bottom: 2px dashed var(--border-soft);
+        }
+        .btn-back {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 9px 18px; background: #fff; border: 2px solid var(--border-dash);
+            border-radius: 30px; cursor: pointer; font-weight: 700; font-size: 13.5px;
+            color: var(--text-title); transition: 0.2s; white-space: nowrap;
+        }
+        .btn-back:hover { background: #f0f7ed; border-color: #7a9e72; }
+        .btn-back:active { transform: scale(0.94); }
+        .tool-navbar .current-tool-name { font-weight: 700; font-size: 15px; color: var(--text-title); flex: 1; }
+        .tool-navbar .tool-badge {
+            font-size: 11px; background: var(--accent-block); color: #5a7a55;
+            padding: 4px 10px; border-radius: 20px; font-weight: 600;
+        }
+        .iframe-wrapper {
+            position: relative; width: 100%; background: #fff;
+            min-height: 520px; border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+        }
+        .iframe-wrapper iframe { width: 100%; height: 65vh; min-height: 500px; border: none; display: block; }
+        .iframe-wrapper .loading-overlay {
+            position: absolute; inset: 0; background: #f9fbf7;
+            display: flex; align-items: center; justify-content: center;
+            pointer-events: none; opacity: 0; transition: opacity 0.25s; z-index: 2;
+        }
+        .iframe-wrapper.loading .loading-overlay { opacity: 1; }
+        .loading-spinner {
+            width: 32px; height: 32px; border: 3px solid #e0ece0;
+            border-top-color: #9DBBA0; border-radius: 50%; animation: spin 0.7s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (max-width: 600px) {
+            .main-view { padding: 22px 16px; }
+            .tool-card { flex: 1 1 calc(50% - 5px); min-width: 110px; }
+            .iframe-wrapper iframe { height: 55vh; min-height: 380px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell" id="appShell">
+        <!-- ========== 主界面 ========== -->
+        <div class="main-view" id="mainView">
+            <div class="header-area">
+                <div class="icon-row">
+                    <span class="mascot">🐱</span>
+                    <h1>momo（叫花叽）的工具库</h1>
+                </div>
+                <p class="subtitle">📦 一个轻巧的工具盒子 · 点击卡片即可使用对应工具</p>
+            </div>
+            <hr class="divider">
+            <div class="tools-grid" id="toolsGrid"></div>
+            <div class="empty-state" id="emptyState">🛠️ 暂无启用的工具，请在源代码中添加工具代码并启用～</div>
+            <hr class="divider" style="margin-top:10px;">
+            <div class="copyright-block">
+                <strong>📜 版权声明</strong><br>
+                本工具箱编辑器仅为个人娱乐使用，内置字体均使用免费可商用字体，您创作导出的作品可自由商用。
+                | 但编辑器软件本体<strong>严禁</strong>二次打包、拆解后商业化售卖开发。
+                | 编辑器制作人保留全部编辑器版权。
+                | 使用本编辑器创作时，您自行导入的图片素材版权由本人全权负责，若产生侵权纠纷，责任与编辑器无关。
+            </div>
+        </div>
+        <!-- ========== 工具视图（iframe沙盒） ========== -->
+        <div class="tool-view" id="toolView">
+            <div class="tool-navbar">
+                <button class="btn-back" id="btnBack"><span>←</span> 返回工具库</button>
+                <span class="current-tool-name" id="currentToolName">工具名称</span>
+                <span class="tool-badge">🔒 独立沙盒运行</span>
+            </div>
+            <div class="iframe-wrapper" id="iframeWrapper">
+                <div class="loading-overlay"><div class="loading-spinner"></div></div>
+                <iframe id="toolIframe" title="工具运行区" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads allow-popups-to-escape-sandbox"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 工具代码模板区（所有工具的HTML都放在这里） ========== -->
+    <div style="display:none;">
+        <!-- 槽位1：校徽制作工具 -->
+        <template id="tool-code-1">
+<!-- 代码从此开始 -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>校徽排版编辑器</title>
+    <link href="https://fonts.loli.net/css2?family=Noto+Sans+SC:wght@100;200;300;400;500;600;700;800;900&family=Noto+Serif+SC:wght@400;700&family=ZCOOL+XiaoWei&family=ZCOOL+KuaiLe&family=Zhi+Mang+Xing&family=Liu+Jian+Mao+Cao&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/alibaba-puhuiti@2.0.1/fonts/AlibabaPuHuiTi-2-0-2/AlibabaPuHuiTi-2.0.2-3-49/OTF/AlibabaPuHuiTi-2.0.2-3-49.otf" rel="preload" as="font" type="font/otf" crossorigin>
+    <link href="https://cdn.jsdelivr.net/npm/alibaba-puhuiti@2.0.1/fonts/AlibabaPuHuiTi-2-0-2/AlibabaPuHuiTi-2.0.2-3-49/OTF/AlibabaPuHuiTi-2.0.2-3-49.otf" rel="stylesheet">
+    <style>
+        @import url('https://s1.harmonyos.com/font/harmonyos_sans/css/harmonyos_sans.min.css');
+        @import url('https://cdn.jsdelivr.net/npm/misans@1.0.0/misans.css');
+        @import url('https://cdn.jsdelivr.net/npm/opposans');
+        @import url('https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen/lxgwwenkaiscreen.css');
+        @font-face { font-family: 'ZCOOL KuaiHei'; src: url('https://cdn.jsdelivr.net/npm/zcool-kuaishou-font/otf/ZCOOLKuaiHei-Regular.otf') format('opentype'); }
+        @font-face { font-family: 'PangMenZhengDao'; src: url('https://cdn.jsdelivr.net/npm/pmzd-font/ttf/PangMenZhengDaoTitle-TTF.ttf') format('truetype'); }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background: #F5F9F2;
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; padding: 10px;
+        }
+
+        .container {
+            width: 100%; max-width: 1200px;
+            background: #FCFAF5;
+            border: 4px dashed #9DBBA0;
+            border-radius: 30px;
+            padding: 20px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.03);
+            display: flex; flex-direction: row; gap: 20px; align-items: flex-start;
+        }
+
+        .preview-box {
+            background: #fff; border-radius: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.04); padding: 10px;
+            display: flex; justify-content: center; align-items: center; aspect-ratio: 1 / 1;
+            flex: 0 0 auto; width: min(420px, 45vw); max-width: 500px; overflow: hidden;
+        }
+
+        .controls {
+            flex: 1; max-height: 90vh; overflow-y: auto; padding-right: 5px;
+            scrollbar-width: thin; scrollbar-color: #9DBBA0 transparent;
+        }
+        .controls::-webkit-scrollbar { width: 6px; }
+        .controls::-webkit-scrollbar-thumb { background: #9DBBA0; border-radius: 10px; }
+
+        h2 { font-size: 22px; color: #4A6F48; margin-bottom: 10px; font-weight: bold; text-align: center; }
+
+        .form-group { margin-bottom: 10px; }
+        .form-group label { display: block; font-weight: 700; font-size: 13px; color: #4A6F48; margin-bottom: 4px; }
+
+        .grid-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+        .col-span-2 { grid-column: span 2; }
+        .col-full { grid-column: 1 / -1; }
+
+        .form-group input, .form-group select {
+            width: 100%; padding: 8px 10px; border: 2px solid #D9E8D7; border-radius: 14px;
+            font-size: 13px; background: #FFFFFF; outline: none; transition: 0.2s; font-family: inherit;
+        }
+        .form-group input:focus, .form-group select:focus { border-color: #9DBBA0; }
+
+        .slider-group { display: flex; flex-direction: column; gap: 4px; }
+        .slider-group input[type="range"] { width: 100%; accent-color: #4A6F48; height: 5px; border-radius: 3px; }
+        .slider-input-row { display: flex; gap: 8px; align-items: center; }
+        .slider-num {
+            flex: 1; padding: 4px 6px; border: 2px solid #D9E8D7; border-radius: 8px;
+            font-size: 12px; font-weight: bold; color: #4A6F48; background: #e3ede1;
+            text-align: center; outline: none; transition: 0.2s;
+        }
+        .slider-num:focus { border-color: #4A6F48; }
+        .slider-hint { flex: 1; font-size: 12px; color: #4A6F48; text-align: left; white-space: nowrap; }
+
+        .upload-area { padding: 10px; border: 2px dashed #B9D1B5; border-radius: 14px; text-align: center; color: #7A9678; font-size: 13px; cursor: pointer; background: #FAFDF9; margin-top: 2px; }
+        .upload-area input { display: none; }
+
+        .btn { padding: 10px 20px; border: none; border-radius: 30px; font-weight: 700; font-size: 15px; cursor: pointer; transition: 0.2s; }
+        .btn:active { transform: scale(0.96); }
+        .btn-success { background: #4A6F48; color: #fff; width: 100%; margin-top: 8px; }
+        .btn-sm { padding: 4px 8px; font-size: 12px; border-radius: 30px; width: auto; margin-top: 0; background: #B9D1B5; color: #4A6F48; font-weight: 700; flex-shrink: 0;}
+        .btn-sm:active { background: #9DBBA0; color: #fff; }
+
+        .section-title { border-bottom: 1px solid #e4efe2; padding-bottom: 6px; margin: 14px 0 10px 0; font-weight: bold; color: #4A6F48; font-size: 14px; grid-column: 1 / -1; }
+        .hint { font-size: 12px; color: #999; text-align: center; margin-top: 8px; grid-column: 1 / -1;}
+
+        .color-panel { display: flex; gap: 6px; align-items: center; width: 100%; }
+        .color-panel input[type="color"] { width: 36px; height: 36px; padding: 0; border: 2px solid #D9E8D7; border-radius: 10px; flex-shrink: 0; background: white; cursor: pointer; }
+        .color-panel input[type="text"] { flex: 1; padding: 8px 10px; border: 2px solid #D9E8D7; border-radius: 12px; font-size: 12px; background: #FFFFFF; outline: none; transition: 0.2s; letter-spacing: 1px; }
+        .color-panel input[type="text"]:focus { border-color: #9DBBA0; }
+
+        /* 横屏提示默认隐藏，在窄屏（手机）显示 */
+        .mobile-rotate-hint {
+            display: none;
+            text-align: center;
+            font-size: 13px;
+            color: #4A6F48;
+            background: #E7F1E5;
+            padding: 8px 10px;
+            border-radius: 20px;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 480px) {
+            .container { flex-direction: column; align-items: center; }
+            .preview-box { width: 100%; max-width: 100%; flex: none; }
+            .controls { max-height: none; overflow-y: visible; width: 100%; }
+            .mobile-rotate-hint { display: block !important; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="preview-box">
+        <svg id="previewSvg" width="90%" height="90%" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="lg" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#7d9fb8" />
+                    <stop offset="100%" stop-color="#a3c4d9" />
+                </linearGradient>
+                <filter id="colorizeWhite">
+                    <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/>
+                </filter>
+                <filter id="colorizeBlack">
+                    <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
+                </filter>
+            </defs>
+            <g id="mainGroup">
+                <g id="outerRings"></g>
+                <circle id="centerBgCircle" cx="250" cy="250" r="0" fill="#7d9fb8" stroke="none" style="display:none;" />
+                <image id="logoImage" href="#" x="0" y="0" width="0" height="0" style="display:none;" />
+                <path id="arcTop" d="M 90 250 A 160 160 0 0 1 410 250" fill="none"/>
+                <path id="arcBottom" d="M 90 250 A 160 160 0 0 0 410 250" fill="none"/>
+                <text id="textTop" font-family="'Noto Serif SC', serif" font-size="38" fill="#7d9fb8" font-weight="bold">
+                    <textPath id="topPath" href="#arcTop" startOffset="50%" text-anchor="middle"></textPath>
+                </text>
+                <text id="textBottom" font-family="'Noto Serif SC', serif" font-size="18" fill="#7d9fb8" text-anchor="middle">
+                    <textPath id="bottomPath" href="#arcBottom" startOffset="50%" text-anchor="middle"></textPath>
+                </text>
+                <text id="yearTextEl" x="250" y="280" fill="#ffffff" font-family="'Noto Serif SC', serif" font-size="14" text-anchor="middle" font-weight="700"></text>
+            </g>
+        </svg>
+    </div>
+
+    <div class="controls">
+        <h2>校徽排版编辑器</h2>
+        <div style="text-align: center; margin-bottom: 16px; color: #4A6F48; font-size: 15px; font-weight: bold; background: #E7F1E5; padding: 6px 0; border-radius: 30px;">
+            编辑器制作人：momo（叫花叽版）
+        </div>
+
+        <!-- 手机横屏提示 -->
+        <div class="mobile-rotate-hint">
+            📱 建议将手机横屏使用，获得更好的编辑体验
+        </div>
+
+        <div class="section-title">文字设置</div>
+        <div class="grid-row">
+            <div class="form-group col-span-2">
+                <label>上方中文字</label>
+                <input type="text" id="topText" value="" placeholder="输入门派名称" oninput="updateDesign()">
+            </div>
+            <div class="form-group col-span-2">
+                <label>下方拼音/英文</label>
+                <input type="text" id="bottomText" value="" placeholder="输入拼音/英文" oninput="updateDesign()">
+            </div>
+        </div>
+
+        <div class="grid-row">
+            <div class="form-group col-span-1">
+                <label>主字体选择</label>
+                <select id="fontFamily" onchange="updateDesign()">
+                    <option value="'Noto Sans SC', sans-serif">思源黑体</option>
+                    <option value="'Noto Serif SC', serif" selected>思源宋体</option>
+                    <option value="'Alibaba PuHuiTi', sans-serif">阿里巴巴普惠体</option>
+                    <option value="'HarmonyOS Sans', sans-serif">鸿蒙 HarmonyOS Sans</option>
+                    <option value="'MiSans', sans-serif">小米 MiSans</option>
+                    <option value="'OPPO Sans', sans-serif">OPPO Sans</option>
+                    <option value="'LXGW WenKai', serif">霞鹜文楷</option>
+                    <option value="'ZCOOL KuaiHei', sans-serif">站酷高端黑</option>
+                    <option value="'PangMenZhengDao', sans-serif">庞门正道标题体</option>
+                    <option value="'ZCOOL XiaoWei', serif">站酷小魏体</option>
+                    <option value="'Zhi Mang Xing', cursive">智勇行书</option>
+                    <option value="'Liu Jian Mao Cao', cursive">刘建茂草</option>
+                    <option value="'ZCOOL KuaiLe', sans-serif">站酷快乐体</option>
+                </select>
+            </div>
+            <div class="form-group col-span-1">
+                <label>文字颜色</label>
+                <div class="color-panel">
+                    <input type="color" id="textColor" value="#7d9fb8" oninput="syncHex('textColor'); updateDesign();">
+                    <input type="text" id="textColorHex" value="#7d9fb8" oninput="syncColor('textColor'); updateDesign();">
+                    <button class="btn btn-sm" onclick="extractColorTo('textColor')">💉 吸色</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-row">
+            <div class="form-group col-span-1">
+                <label>文字透明度</label>
+                <div class="slider-group">
+                    <input type="range" id="textOpacity" min="0" max="100" value="100" oninput="syncNumFromRange('textOpacity')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="textOpacityNum" value="100" min="0" max="100" oninput="syncRangeFromNum('textOpacity')">
+                        <span class="slider-hint" id="textOpacityHint">100%</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group col-span-1">
+                <label>外圈颜色</label>
+                <div class="color-panel">
+                    <input type="color" id="ringColor" value="#7d9fb8" oninput="syncHex('ringColor'); updateDesign();">
+                    <input type="text" id="ringColorHex" value="#7d9fb8" oninput="syncColor('ringColor'); updateDesign();">
+                    <button class="btn btn-sm" onclick="extractColorTo('ringColor')">💉 吸色</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-row">
+            <div class="form-group col-span-2">
+                <label>外圈透明度</label>
+                <div class="slider-group">
+                    <input type="range" id="ringOpacity" min="0" max="100" value="100" oninput="syncNumFromRange('ringOpacity')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="ringOpacityNum" value="100" min="0" max="100" oninput="syncRangeFromNum('ringOpacity')">
+                        <span class="slider-hint" id="ringOpacityHint">100%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-row">
+            <div class="form-group col-span-2" style="display:flex; gap:6px; align-items:center;">
+                <input type="checkbox" id="useGradient" onchange="toggleGradient()">
+                <label for="useGradient" style="font-weight: normal; margin:0; font-size:13px;">启用文字上下渐变色 (仅作用于文字)</label>
+            </div>
+        </div>
+        <div class="grid-row" id="gradientControls" style="display: none;">
+            <div class="form-group col-span-2">
+                <label style="font-size:12px;">顶部颜色</label>
+                <div class="color-panel">
+                    <input type="color" id="topGradColor" value="#7d9fb8" oninput="syncHex('topGradColor'); updateDesign();">
+                    <input type="text" id="topGradColorHex" value="#7d9fb8" oninput="syncColor('topGradColor'); updateDesign();">
+                    <button class="btn btn-sm" onclick="extractColorTo('topGradColor')">💉 吸色</button>
+                </div>
+            </div>
+            <div class="form-group col-span-2">
+                <label style="font-size:12px;">底部颜色</label>
+                <div class="color-panel">
+                    <input type="color" id="bottomGradColor" value="#a3c4d9" oninput="syncHex('bottomGradColor'); updateDesign();">
+                    <input type="text" id="bottomGradColorHex" value="#a3c4d9" oninput="syncColor('bottomGradColor'); updateDesign();">
+                    <button class="btn btn-sm" onclick="extractColorTo('bottomGradColor')">💉 吸色</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========= 文字排版滑块 ========= -->
+        <div class="grid-row">
+            <div class="form-group col-span-1">
+                <label>中文字体大小</label>
+                <div class="slider-group">
+                    <input type="range" id="topSize" min="24" max="120" value="76" oninput="syncNumFromRange('topSize')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="topSizeNum" value="76" min="24" max="120" oninput="syncRangeFromNum('topSize')">
+                        <span class="slider-hint" id="topSizeHint">76</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group col-span-1">
+                <label>中文粗细</label>
+                <div class="slider-group">
+                    <input type="range" id="topWeight" min="100" max="900" value="700" oninput="syncNumFromRange('topWeight')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="topWeightNum" value="700" min="100" max="900" oninput="syncRangeFromNum('topWeight')">
+                        <span class="slider-hint" id="topWeightHint">700</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="grid-row">
+            <div class="form-group col-span-1">
+                <label>拼音字体大小</label>
+                <div class="slider-group">
+                    <input type="range" id="bottomSize" min="16" max="60" value="36" oninput="syncNumFromRange('bottomSize')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="bottomSizeNum" value="36" min="16" max="60" oninput="syncRangeFromNum('bottomSize')">
+                        <span class="slider-hint" id="bottomSizeHint">36</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group col-span-1">
+                <label>拼音粗细</label>
+                <div class="slider-group">
+                    <input type="range" id="bottomWeight" min="100" max="900" value="400" oninput="syncNumFromRange('bottomWeight')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="bottomWeightNum" value="400" min="100" max="900" oninput="syncRangeFromNum('bottomWeight')">
+                        <span class="slider-hint" id="bottomWeightHint">400</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-row">
+            <div class="form-group col-span-1">
+                <label>汉字水平偏移</label>
+                <div class="slider-group">
+                    <input type="range" id="topHOffset" min="-60" max="60" value="0" oninput="syncNumFromRange('topHOffset')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="topHOffsetNum" value="0" min="-60" max="60" oninput="syncRangeFromNum('topHOffset')">
+                        <span class="slider-hint" id="topHOffsetHint">0% 居中 ✅</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group col-span-1">
+                <label>汉字与圆环间距</label>
+                <div class="slider-group">
+                    <input type="range" id="topRadiusOffset" min="-300" max="300" value="0" oninput="syncNumFromRange('topRadiusOffset')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="topRadiusOffsetNum" value="0" min="-300" max="300" oninput="syncRangeFromNum('topRadiusOffset')">
+                        <span class="slider-hint" id="topRadiusOffsetHint">0 居中 ✅</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-row">
+            <div class="form-group col-span-1">
+                <label>拼音水平偏移</label>
+                <div class="slider-group">
+                    <input type="range" id="bottomHOffset" min="-60" max="60" value="0" oninput="syncNumFromRange('bottomHOffset')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="bottomHOffsetNum" value="0" min="-60" max="60" oninput="syncRangeFromNum('bottomHOffset')">
+                        <span class="slider-hint" id="bottomHOffsetHint">0% 居中 ✅</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group col-span-1">
+                <label>拼音与圆环间距</label>
+                <div class="slider-group">
+                    <input type="range" id="bottomRadiusOffset" min="-300" max="300" value="0" oninput="syncNumFromRange('bottomRadiusOffset')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="bottomRadiusOffsetNum" value="0" min="-300" max="300" oninput="syncRangeFromNum('bottomRadiusOffset')">
+                        <span class="slider-hint" id="bottomRadiusOffsetHint">0 居中 ✅</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-row">
+            <div class="form-group col-span-1">
+                <label>汉字铺满跨度</label>
+                <div class="slider-group">
+                    <input type="range" id="textSpan" min="30" max="100" value="80" oninput="syncNumFromRange('textSpan')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="textSpanNum" value="80" min="30" max="100" oninput="syncRangeFromNum('textSpan')">
+                        <span class="slider-hint" id="textSpanHint">80%</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group col-span-1">
+                <label>拼音铺满跨度</label>
+                <div class="slider-group">
+                    <input type="range" id="bottomSpan" min="30" max="100" value="80" oninput="syncNumFromRange('bottomSpan')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="bottomSpanNum" value="80" min="30" max="100" oninput="syncRangeFromNum('bottomSpan')">
+                        <span class="slider-hint" id="bottomSpanHint">80%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========= 外圈设置 ========= -->
+        <div class="section-title">外圈设置</div>
+        <div class="grid-row">
+            <div class="form-group col-span-2">
+                <label>同心圈数量</label>
+                <select id="ringMode" onchange="updateDesign()">
+                    <option value="1">单圈</option>
+                    <option value="2">双圈</option>
+                    <option value="3">三圈</option>
+                </select>
+            </div>
+            <div class="form-group col-span-2">
+                <label>外圈形状</label>
+                <select id="ringShape" onchange="updateDesign()">
+                    <option value="circle">圆形</option>
+                    <option value="square">圆角方形</option>
+                </select>
+            </div>
+        </div>
+        <div class="grid-row">
+            <div class="form-group col-span-2">
+                <label>外圈半径</label>
+                <div class="slider-group">
+                    <input type="range" id="ringRadius" min="50" max="300" value="220" oninput="syncNumFromRange('ringRadius')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="ringRadiusNum" value="220" min="50" max="300" oninput="syncRangeFromNum('ringRadius')">
+                        <span class="slider-hint" id="ringRadiusHint">220</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="grid-row">
+            <div class="form-group col-span-1">
+                <label>圈线粗细</label>
+                <div class="slider-group">
+                    <input type="range" id="ringThickness" min="4" max="100" value="30" oninput="syncNumFromRange('ringThickness')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="ringThicknessNum" value="30" min="4" max="100" oninput="syncRangeFromNum('ringThickness')">
+                        <span class="slider-hint" id="ringThicknessHint">30</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group col-span-1">
+                <label>圈间距</label>
+                <div class="slider-group">
+                    <input type="range" id="ringGap" min="0" max="80" value="10" oninput="syncNumFromRange('ringGap')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="ringGapNum" value="10" min="0" max="80" oninput="syncRangeFromNum('ringGap')">
+                        <span class="slider-hint" id="ringGapHint">10</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="grid-row">
+            <div class="form-group col-span-2">
+                <label>徽章整体水平偏移</label>
+                <div class="slider-group">
+                    <input type="range" id="overallXOffset" min="-200" max="200" value="0" oninput="syncNumFromRange('overallXOffset')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="overallXOffsetNum" value="0" min="-200" max="200" oninput="syncRangeFromNum('overallXOffset')">
+                        <span class="slider-hint" id="overallXOffsetHint">0 居中 ✅</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========= 中心底圆设置 ========= -->
+        <div class="section-title">中心底圆设置</div>
+        <div class="grid-row">
+            <div class="form-group col-span-2" style="display:flex; gap:6px; align-items:center;">
+                <input type="checkbox" id="enableCenterBg" onchange="updateDesign()">
+                <label for="enableCenterBg" style="font-weight: normal; margin:0; font-size:13px;">启用中心底圆 (实心背景)</label>
+            </div>
+        </div>
+        <div class="grid-row">
+            <div class="form-group col-span-2">
+                <label>底圆颜色 (支持吸色)</label>
+                <div class="color-panel">
+                    <input type="color" id="centerBgColor" value="#7d9fb8" oninput="syncHex('centerBgColor'); updateDesign();">
+                    <input type="text" id="centerBgColorHex" value="#7d9fb8" oninput="syncColor('centerBgColor'); updateDesign();">
+                    <button class="btn btn-sm" onclick="extractColorTo('centerBgColor')">💉 吸色</button>
+                </div>
+            </div>
+        </div>
+        <div class="grid-row">
+            <div class="form-group col-span-1">
+                <label>底圆透明度</label>
+                <div class="slider-group">
+                    <input type="range" id="centerBgOpacity" min="0" max="100" value="100" oninput="syncNumFromRange('centerBgOpacity')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="centerBgOpacityNum" value="100" min="0" max="100" oninput="syncRangeFromNum('centerBgOpacity')">
+                        <span class="slider-hint" id="centerBgOpacityHint">100%</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group col-span-1">
+                <label>底圆大小</label>
+                <div class="slider-group">
+                    <input type="range" id="centerBgSize" min="50" max="500" value="300" oninput="syncNumFromRange('centerBgSize')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="centerBgSizeNum" value="300" min="50" max="500" oninput="syncRangeFromNum('centerBgSize')">
+                        <span class="slider-hint" id="centerBgSizeHint">300</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="grid-row">
+            <div class="form-group col-span-1">
+                <label>底圆X偏移</label>
+                <div class="slider-group">
+                    <input type="range" id="centerBgXOffset" min="-300" max="300" value="0" oninput="syncNumFromRange('centerBgXOffset')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="centerBgXOffsetNum" value="0" min="-300" max="300" oninput="syncRangeFromNum('centerBgXOffset')">
+                        <span class="slider-hint" id="centerBgXOffsetHint">0 居中 ✅</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group col-span-2">
+                <label>底圆Y偏移</label>
+                <div class="slider-group">
+                    <input type="range" id="centerBgYOffset" min="-300" max="300" value="0" oninput="syncNumFromRange('centerBgYOffset')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="centerBgYOffsetNum" value="0" min="-300" max="300" oninput="syncRangeFromNum('centerBgYOffset')">
+                        <span class="slider-hint" id="centerBgYOffsetHint">0 居中 ✅</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========= 门派Logo设置 ========= -->
+        <div class="section-title">门派Logo设置</div>
+        <div class="form-group grid-row col-full">
+            <div class="upload-area col-full" onclick="document.getElementById('logoUpload').click()">
+                📁 点击选择Logo图片 (PNG/SVG/JPG)
+                <input type="file" id="logoUpload" accept="image/*" onchange="handleImageUpload(event)">
+            </div>
+            <div style="font-size:12px; color:#888; grid-column:1/-1; margin-top: 4px; display: flex; justify-content: space-between; align-items: center;" id="fileStatus">
+                <span>未选择图片</span>
+                <button class="btn btn-sm" style="background:#D9E8D7; margin-top:0; padding: 4px 12px;" onclick="removeLogoWhiteBg()">✨ 一键去除图片白底</button>
+            </div>
+        </div>
+        <div class="grid-row">
+            <div class="form-group col-span-2">
+                <label>Logo颜色模式</label>
+                <select id="logoColorMode" onchange="updateDesign()">
+                    <option value="original" selected>原始颜色</option>
+                    <option value="white">纯白 (经典校徽)</option>
+                    <option value="black">纯黑 (深色主题)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid-row">
+            <div class="form-group col-span-2" style="display:flex; gap:6px; align-items:center;">
+                <label style="font-weight: normal; margin:0; font-size:13px;">自定义取色点位置 (吸色时参考)</label>
+            </div>
+        </div>
+        <div class="grid-row">
+            <div class="form-group col-span-1">
+                <label>取色点 X 偏移 (%)</label>
+                <div class="slider-group">
+                    <input type="range" id="sampleX" min="0" max="100" value="50" oninput="syncNumFromRange('sampleX')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="sampleXNum" value="50" min="0" max="100" oninput="syncRangeFromNum('sampleX')">
+                        <span class="slider-hint" id="sampleXHint">50% (居中)</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group col-span-1">
+                <label>取色点 Y 偏移 (%)</label>
+                <div class="slider-group">
+                    <input type="range" id="sampleY" min="0" max="100" value="50" oninput="syncNumFromRange('sampleY')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="sampleYNum" value="50" min="0" max="100" oninput="syncRangeFromNum('sampleY')">
+                        <span class="slider-hint" id="sampleYHint">50% (居中)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-row">
+            <div class="form-group col-span-2" style="display:flex; gap:10px; align-items:center; margin-bottom:10px;">
+                <input type="checkbox" id="logoMultiply" onchange="updateDesign()">
+                <label for="logoMultiply" style="font-weight: normal; margin:0; font-size:13px;">启用正片叠底 (仅用于纯白底，有色底圆请配合“去白底”功能)</label>
+            </div>
+        </div>
+        <div class="grid-row">
+            <div class="form-group col-span-1">
+                <label>Logo 大小</label>
+                <div class="slider-group">
+                    <input type="range" id="logoSize" min="100" max="500" value="200" oninput="syncNumFromRange('logoSize')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="logoSizeNum" value="200" min="100" max="500" oninput="syncRangeFromNum('logoSize')">
+                        <span class="slider-hint" id="logoSizeHint">200</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group col-span-1">
+                <label>Logo 旋转</label>
+                <div class="slider-group">
+                    <input type="range" id="logoRotate" min="0" max="360" value="0" oninput="syncNumFromRange('logoRotate')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="logoRotateNum" value="0" min="0" max="360" oninput="syncRangeFromNum('logoRotate')">
+                        <span class="slider-hint" id="logoRotateHint">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="grid-row">
+            <div class="form-group col-span-1">
+                <label>Logo 垂直偏移</label>
+                <div class="slider-group">
+                    <input type="range" id="logoYOffset" min="-400" max="400" value="0" oninput="syncNumFromRange('logoYOffset')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="logoYOffsetNum" value="0" min="-400" max="400" oninput="syncRangeFromNum('logoYOffset')">
+                        <span class="slider-hint" id="logoYOffsetHint">0 居中 ✅</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group col-span-1">
+                <label>Logo 水平偏移</label>
+                <div class="slider-group">
+                    <input type="range" id="logoXOffset" min="-400" max="400" value="0" oninput="syncNumFromRange('logoXOffset')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="logoXOffsetNum" value="0" min="-400" max="400" oninput="syncRangeFromNum('logoXOffset')">
+                        <span class="slider-hint" id="logoXOffsetHint">0 居中 ✅</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========= 年份设置 ========= -->
+        <div class="section-title">门派年份设置</div>
+        <div class="grid-row">
+            <div class="form-group col-span-2">
+                <label>年份文字</label>
+                <input type="text" id="yearText" value="" placeholder="输入年份" oninput="updateDesign()">
+            </div>
+            <div class="form-group col-span-2">
+                <label>年份字体</label>
+                <select id="yearFontFamily" onchange="updateDesign()">
+                    <option value="'Noto Sans SC', sans-serif">思源黑体</option>
+                    <option value="'Noto Serif SC', serif" selected>思源宋体</option>
+                    <option value="'Alibaba PuHuiTi', sans-serif">阿里巴巴普惠体</option>
+                    <option value="'HarmonyOS Sans', sans-serif">鸿蒙 HarmonyOS Sans</option>
+                    <option value="'MiSans', sans-serif">小米 MiSans</option>
+                    <option value="'OPPO Sans', sans-serif">OPPO Sans</option>
+                    <option value="'LXGW WenKai', serif">霞鹜文楷</option>
+                    <option value="'ZCOOL KuaiHei', sans-serif">站酷高端黑</option>
+                    <option value="'PangMenZhengDao', sans-serif">庞门正道标题体</option>
+                    <option value="'ZCOOL XiaoWei', serif">站酷小魏体</option>
+                    <option value="'Zhi Mang Xing', cursive">智勇行书</option>
+                    <option value="'Liu Jian Mao Cao', cursive">刘建茂草</option>
+                    <option value="'ZCOOL KuaiLe', sans-serif">站酷快乐体</option>
+                </select>
+            </div>
+        </div>
+        <div class="grid-row">
+            <div class="form-group col-span-2">
+                <label>年份颜色</label>
+                <div class="color-panel">
+                    <input type="color" id="yearColor" value="#ffffff" oninput="syncHex('yearColor'); updateDesign();">
+                    <input type="text" id="yearColorHex" value="#ffffff" oninput="syncColor('yearColor'); updateDesign();">
+                    <button class="btn btn-sm" onclick="extractColorTo('yearColor')">💉 吸色</button>
+                </div>
+            </div>
+        </div>
+        <div class="grid-row">
+            <div class="form-group col-span-1">
+                <label>年份大小</label>
+                <div class="slider-group">
+                    <input type="range" id="yearSize" min="20" max="80" value="28" oninput="syncNumFromRange('yearSize')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="yearSizeNum" value="28" min="20" max="80" oninput="syncRangeFromNum('yearSize')">
+                        <span class="slider-hint" id="yearSizeHint">28</span>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group col-span-1">
+                <label>年份X偏移</label>
+                <div class="slider-group">
+                    <input type="range" id="yearXOffset" min="-300" max="300" value="0" oninput="syncNumFromRange('yearXOffset')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="yearXOffsetNum" value="0" min="-300" max="300" oninput="syncRangeFromNum('yearXOffset')">
+                        <span class="slider-hint" id="yearXOffsetHint">0 居中 ✅</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="grid-row">
+            <div class="form-group col-span-2">
+                <label>年份Y偏移</label>
+                <div class="slider-group">
+                    <input type="range" id="yearYOffset" min="-400" max="400" value="0" oninput="syncNumFromRange('yearYOffset')">
+                    <div class="slider-input-row">
+                        <input type="number" class="slider-num" id="yearYOffsetNum" value="0" min="-400" max="400" oninput="syncRangeFromNum('yearYOffset')">
+                        <span class="slider-hint" id="yearYOffsetHint">0 居中 ✅</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========= 导出 ========= -->
+        <div class="section-title">导出格式选择</div>
+        <div class="grid-row">
+            <div class="form-group col-span-1">
+                <button class="btn btn-success" onclick="downloadJPG()">🖼️ 导出 JPG 图片</button>
+            </div>
+            <div class="form-group col-span-1">
+                <button class="btn btn-success" onclick="downloadSVG()">📄 导出 SVG 矢量文件</button>
+            </div>
+        </div>
+
+        <!-- 一键重置按钮 -->
+        <div class="grid-row">
+            <div class="form-group col-span-2">
+                <button class="btn btn-success" style="background: #B9D1B5; color: #4A6F48;" onclick="resetAll()">🔄 恢复默认设置</button>
+            </div>
+        </div>
+
+        <!-- 声明 -->
+        <div style="margin-top: 16px; text-align: center; font-size: 12px; color: #7A9678; line-height: 1.5; padding: 0 5px;">
+            本编辑器内置字体均使用免费可商用字体，您创作导出的作品可自由商用。但编辑器软件本体严禁二次打包、拆解后商业化售卖开发。编辑器制作人保留全部编辑器版权。使用本编辑器创作时，您自行导入的图片素材版权由本人全权负责，若产生侵权纠纷，责任与编辑器无关。
+        </div>
+
+    </div>
+</div>
+
+<script>
+    let logoDataUrl = null;
+    let rawLogoDataUrl = null;
+
+    // ---------- 滑块 ↔ 数字输入框 双向同步 ----------
+    function syncNumFromRange(rangeId) {
+        const range = document.getElementById(rangeId);
+        const num = document.getElementById(rangeId + 'Num');
+        if (num) num.value = range.value;
+        updateHint(rangeId, range.value);
+        updateDesign();
+    }
+
+    function syncRangeFromNum(rangeId) {
+        const num = document.getElementById(rangeId + 'Num');
+        const range = document.getElementById(rangeId);
+        if (!num || !range) return;
+        let val = parseInt(num.value);
+        if (isNaN(val)) return;
+        val = Math.min(range.max, Math.max(range.min, val));
+        range.value = val;
+        num.value = val;
+        updateHint(rangeId, val);
+        updateDesign();
+    }
+
+    function updateHint(baseId, value) {
+        const hint = document.getElementById(baseId + 'Hint');
+        if (!hint) return;
+        if (baseId === 'topHOffset' || baseId === 'bottomHOffset') {
+            hint.textContent = value + '%' + (value == 0 ? ' 居中 ✅' : '');
+        } else if (baseId === 'textOpacity' || baseId === 'ringOpacity' || baseId === 'centerBgOpacity') {
+            hint.textContent = value + '%';
+        } else if (baseId === 'sampleX' || baseId === 'sampleY') {
+            hint.textContent = value + '%' + (value == 50 ? ' (居中)' : '');
+        } else if (baseId === 'topRadiusOffset' || baseId === 'bottomRadiusOffset' || baseId === 'overallXOffset' || baseId === 'logoYOffset' || baseId === 'logoXOffset' || baseId === 'yearXOffset' || baseId === 'yearYOffset' || baseId === 'centerBgXOffset' || baseId === 'centerBgYOffset') {
+            hint.textContent = value + (value == 0 ? ' 居中 ✅' : '');
+        } else if (baseId === 'textSpan' || baseId === 'bottomSpan') {
+            hint.textContent = value + '%';
+        } else {
+            hint.textContent = value;
+        }
+    }
+
+    function handleImageUpload(event) {
+        const file = event.target.files[0];
+        if (file) {
+            document.getElementById('fileStatus').innerHTML = `
+                <span>已选择: ${file.name}</span>
+                <button class="btn btn-sm" style="background:#D9E8D7; margin-top:0; padding: 4px 12px;" onclick="removeLogoWhiteBg()">✨ 一键去除图片白底</button>
+            `;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                rawLogoDataUrl = e.target.result;
+                logoDataUrl = e.target.result;
+                updateDesign();
+            };
+            reader.readAsDataURL(file);
+        } else {
+            document.getElementById('fileStatus').innerHTML = `
+                <span>未选择图片</span>
+                <button class="btn btn-sm" style="background:#D9E8D7; margin-top:0; padding: 4px 12px;" onclick="removeLogoWhiteBg()">✨ 一键去除图片白底</button>
+            `;
+            logoDataUrl = null;
+            rawLogoDataUrl = null;
+            updateDesign();
+        }
+    }
+
+    function removeLogoWhiteBg() {
+        if (!rawLogoDataUrl) {
+            alert("请先上传一张门派Logo图片！");
+            return;
+        }
+        const img = new Image();
+        img.onload = function() {
+            const canvas = document.createElement('canvas');
+            const width = img.width;
+            const height = img.height;
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const imageData = ctx.getImageData(0, 0, width, height);
+            const data = imageData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i];
+                const g = data[i+1];
+                const b = data[i+2];
+                if (r > 240 && g > 240 && b > 240) {
+                    data[i+3] = 0;
+                }
+            }
+            ctx.putImageData(imageData, 0, 0);
+            logoDataUrl = canvas.toDataURL('image/png');
+            document.getElementById('fileStatus').innerHTML = `
+                <span style="color:#4A6F48;">✅ 已去除白底 (现在是透明底)</span>
+                <button class="btn btn-sm" style="background:#D9E8D7; margin-top:0; padding: 4px 12px;" onclick="removeLogoWhiteBg()">✨ 重新去底</button>
+            `;
+            document.getElementById('logoMultiply').checked = false;
+            updateDesign();
+        };
+        img.src = rawLogoDataUrl;
+    }
+
+    function syncHex(id) {
+        const color = document.getElementById(id).value;
+        document.getElementById(id + 'Hex').value = color;
+        updateDesign();
+    }
+
+    function syncColor(id) {
+        const hex = document.getElementById(id + 'Hex').value;
+        if (/^#[0-9A-Fa-f]{6}$/.test(hex)) {
+            document.getElementById(id).value = hex;
+            updateDesign();
+        }
+    }
+
+    function extractColorTo(targetId) {
+        if (!logoDataUrl) {
+            alert("请先上传门派Logo图片！");
+            return;
+        }
+        const sampleX = parseInt(document.getElementById('sampleX').value) / 100;
+        const sampleY = parseInt(document.getElementById('sampleY').value) / 100;
+
+        const img = new Image();
+        img.onload = function() {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const cx = Math.floor(img.width * sampleX);
+            const cy = Math.floor(img.height * sampleY);
+            const pixelData = ctx.getImageData(cx, cy, 1, 1).data;
+            const r = pixelData[0], g = pixelData[1], b = pixelData[2];
+            if(r === 0 && g === 0 && b === 0) {
+                alert("取色失败：该坐标点可能为透明或纯黑。");
+                return;
+            }
+            const hex = "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+            document.getElementById(targetId).value = hex;
+            document.getElementById(targetId + 'Hex').value = hex;
+            updateDesign();
+        };
+        img.src = logoDataUrl;
+    }
+
+    function toggleGradient() {
+        const isChecked = document.getElementById('useGradient').checked;
+        document.getElementById('gradientControls').style.display = isChecked ? 'grid' : 'none';
+        updateDesign();
+    }
+
+    function updateDesign() {
+        const topText = document.getElementById('topText').value;
+        const bottomText = document.getElementById('bottomText').value;
+        const fontFamily = document.getElementById('fontFamily').value;
+
+        const textColor = document.getElementById('textColor').value;
+        const textOpacity = parseInt(document.getElementById('textOpacity').value) / 100;
+        const ringColor = document.getElementById('ringColor').value;
+        const ringOpacity = parseInt(document.getElementById('ringOpacity').value) / 100;
+
+        const useGrad = document.getElementById('useGradient').checked;
+        const topGrad = document.getElementById('topGradColor').value;
+        const bottomGrad = document.getElementById('bottomGradColor').value;
+
+        const ringMode = parseInt(document.getElementById('ringMode').value);
+        const ringShape = document.getElementById('ringShape').value;
+        const ringRadius = parseInt(document.getElementById('ringRadius').value);
+        const ringThickness = parseInt(document.getElementById('ringThickness').value);
+        const ringGap = parseInt(document.getElementById('ringGap').value);
+        const overallXOffset = parseInt(document.getElementById('overallXOffset').value);
+
+        const enableCenterBg = document.getElementById('enableCenterBg').checked;
+        const centerBgColor = document.getElementById('centerBgColor').value;
+        const centerBgOpacity = parseInt(document.getElementById('centerBgOpacity').value) / 100;
+        const centerBgSize = parseInt(document.getElementById('centerBgSize').value);
+        const centerBgXOffset = parseInt(document.getElementById('centerBgXOffset').value);
+        const centerBgYOffset = parseInt(document.getElementById('centerBgYOffset').value);
+
+        const logoSize = parseInt(document.getElementById('logoSize').value);
+        const logoRotate = parseInt(document.getElementById('logoRotate').value);
+        const logoYOffset = parseInt(document.getElementById('logoYOffset').value);
+        const logoXOffset = parseInt(document.getElementById('logoXOffset').value);
+        const logoColorMode = document.getElementById('logoColorMode').value;
+        
+        const topSize = parseInt(document.getElementById('topSize').value);
+        const topWeight = parseInt(document.getElementById('topWeight').value);
+        const bottomSize = parseInt(document.getElementById('bottomSize').value);
+        const bottomWeight = parseInt(document.getElementById('bottomWeight').value);
+
+        const topHOffset = parseInt(document.getElementById('topHOffset').value);
+        const topRadiusOffset = parseInt(document.getElementById('topRadiusOffset').value);
+        const topSpan = parseInt(document.getElementById('textSpan').value) / 100;
+
+        const bottomHOffset = parseInt(document.getElementById('bottomHOffset').value);
+        const bottomRadiusOffset = parseInt(document.getElementById('bottomRadiusOffset').value);
+        const bottomSpan = parseInt(document.getElementById('bottomSpan').value) / 100;
+
+        const yearText = document.getElementById('yearText').value;
+        const yearFontFamily = document.getElementById('yearFontFamily').value;
+        const yearColor = document.getElementById('yearColor').value;
+        const yearSize = parseInt(document.getElementById('yearSize').value);
+        const yearXOffset = parseInt(document.getElementById('yearXOffset').value);
+        const yearYOffset = parseInt(document.getElementById('yearYOffset').value);
+
+        const useMultiply = document.getElementById('logoMultiply').checked;
+
+        const svg = document.getElementById('previewSvg');
+        const mainGroup = document.getElementById('mainGroup');
+        const outerRings = document.getElementById('outerRings');
+        const centerBg = document.getElementById('centerBgCircle');
+        const logoEl = document.getElementById('logoImage');
+        const textTop = document.getElementById('textTop');
+        const textBottom = document.getElementById('textBottom');
+        const arcTop = document.getElementById('arcTop');
+        const arcBottom = document.getElementById('arcBottom');
+        const topPath = document.getElementById('topPath');
+        const bottomPath = document.getElementById('bottomPath');
+        const yearTextEl = document.getElementById('yearTextEl');
+
+        const lg = document.querySelector('#lg');
+        lg.querySelector('stop[offset="0%"]').setAttribute('stop-color', topGrad);
+        lg.querySelector('stop[offset="100%"]').setAttribute('stop-color', bottomGrad);
+        const textColorRef = useGrad ? 'url(#lg)' : textColor;
+
+        mainGroup.setAttribute('transform', `translate(${overallXOffset}, 0)`);
+
+        outerRings.innerHTML = '';
+        for (let i = 0; i < ringMode; i++) {
+            const r = ringRadius - i * (ringThickness + ringGap);
+            if (r <= 0) continue;
+            let el;
+            if (ringShape === 'circle') {
+                el = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                el.setAttribute('cx', '250'); el.setAttribute('cy', '250'); el.setAttribute('r', r);
+            } else if (ringShape === 'square') {
+                el = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                const size = r * 2;
+                el.setAttribute('x', 250 - r); el.setAttribute('y', 250 - r);
+                el.setAttribute('width', size); el.setAttribute('height', size);
+                el.setAttribute('rx', r * 0.15);
+            }
+            if (el) {
+                el.setAttribute('stroke', ringColor);
+                el.setAttribute('stroke-width', ringThickness);
+                el.setAttribute('fill', 'none');
+                el.setAttribute('opacity', ringOpacity);
+                outerRings.appendChild(el);
+            }
+        }
+
+        if (enableCenterBg) {
+            centerBg.style.display = 'block';
+            const cx = 250 + centerBgXOffset;
+            const cy = 250 + centerBgYOffset;
+            const r = Math.max(centerBgSize / 2, 0);
+            centerBg.setAttribute('cx', cx);
+            centerBg.setAttribute('cy', cy);
+            centerBg.setAttribute('r', r);
+            centerBg.setAttribute('fill', centerBgColor);
+            centerBg.setAttribute('stroke', 'none');
+            centerBg.setAttribute('opacity', centerBgOpacity);
+        } else {
+            centerBg.style.display = 'none';
+        }
+
+        const baseRadius = 210;
+
+        const topTextR = baseRadius + topRadiusOffset;
+        if (topTextR >= 20) {
+            const arcTopStr = `M ${250 - topTextR} 250 A ${topTextR} ${topTextR} 0 0 1 ${250 + topTextR} 250`;
+            arcTop.setAttribute('d', arcTopStr);
+            const topArcLength = Math.PI * topTextR;
+            const topFinalTextLength = topArcLength * topSpan;
+            const topStartOffset = ((1 - topSpan) / 2) * 100 + topHOffset + "%";
+            topPath.textContent = topText;
+            topPath.setAttribute('startOffset', topStartOffset);
+            topPath.setAttribute('textLength', topFinalTextLength);
+            topPath.setAttribute('lengthAdjust', 'spacing');
+            topPath.setAttribute('text-anchor', 'start');
+        }
+        textTop.setAttribute('font-size', topSize + 'px');
+        textTop.setAttribute('font-weight', topWeight);
+        textTop.setAttribute('font-family', fontFamily);
+        textTop.setAttribute('fill', textColorRef);
+        textTop.setAttribute('opacity', textOpacity);
+
+        const bottomTextR = baseRadius + bottomRadiusOffset;
+        if (bottomTextR >= 20) {
+            const arcBottomStr = `M ${250 - bottomTextR} 250 A ${bottomTextR} ${bottomTextR} 0 0 0 ${250 + bottomTextR} 250`;
+            arcBottom.setAttribute('d', arcBottomStr);
+            const bottomArcLength = Math.PI * bottomTextR;
+            const bottomFinalTextLength = bottomArcLength * bottomSpan;
+            const bottomStartOffset = ((1 - bottomSpan) / 2) * 100 + bottomHOffset + "%";
+            bottomPath.textContent = bottomText;
+            bottomPath.setAttribute('startOffset', bottomStartOffset);
+            bottomPath.setAttribute('textLength', bottomFinalTextLength);
+            bottomPath.setAttribute('lengthAdjust', 'spacing');
+            bottomPath.setAttribute('text-anchor', 'start');
+        }
+        textBottom.setAttribute('font-size', bottomSize + 'px');
+        textBottom.setAttribute('font-weight', bottomWeight);
+        textBottom.setAttribute('font-family', fontFamily);
+        textBottom.setAttribute('fill', textColorRef);
+        textBottom.setAttribute('opacity', textOpacity);
+
+        if (logoDataUrl) {
+            logoEl.setAttribute('href', logoDataUrl);
+            const x = 250 - (logoSize / 2) + logoXOffset;
+            const y = 250 - (logoSize / 2) + logoYOffset;
+            logoEl.setAttribute('x', x);
+            logoEl.setAttribute('y', y);
+            logoEl.setAttribute('width', logoSize);
+            logoEl.setAttribute('height', logoSize);
+            logoEl.setAttribute('transform', `rotate(${logoRotate} 250 250)`);
+            
+            let filterStr = '';
+            if (logoColorMode === 'white') filterStr = 'url(#colorizeWhite)';
+            else if (logoColorMode === 'black') filterStr = 'url(#colorizeBlack)';
+            else filterStr = 'none';
+            
+            logoEl.setAttribute('filter', filterStr);
+            logoEl.setAttribute('style', `mix-blend-mode: ${useMultiply ? 'multiply' : 'normal'}; display: block;`);
+        } else {
+            logoEl.style.display = 'none';
+        }
+
+        yearTextEl.textContent = yearText;
+        yearTextEl.setAttribute('font-family', yearFontFamily);
+        yearTextEl.setAttribute('fill', yearColor);
+        yearTextEl.setAttribute('font-size', yearSize + 'px');
+        yearTextEl.setAttribute('x', 250 + yearXOffset);
+        yearTextEl.setAttribute('y', 280 + yearYOffset);
+    }
+
+    function downloadSVG() {
+        const svg = document.getElementById('previewSvg');
+        const serializer = new XMLSerializer();
+        let svgStr = serializer.serializeToString(svg);
+        svgStr = svgStr.replace(/<svg/g, `<svg xmlns="http://www.w3.org/2000/svg"`);
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        const name = document.getElementById('topText').value.trim() || 'school_badge';
+        link.download = name + '_徽章.svg';
+        document.body.appendChild(link); link.click(); document.body.removeChild(link); URL.revokeObjectURL(url);
+    }
+
+    function downloadJPG() {
+        downloadAsImage('jpg', 'image/jpeg');
+    }
+
+    function downloadAsImage(ext, mimeType) {
+        const svg = document.getElementById('previewSvg');
+        const name = document.getElementById('topText').value.trim() || 'badge';
+        const serializer = new XMLSerializer();
+        let svgStr = serializer.serializeToString(svg);
+        svgStr = svgStr.replace(/<svg/g, `<svg xmlns="http://www.w3.org/2000/svg"`);
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        
+        img.onload = function() {
+            const canvas = document.createElement('canvas');
+            const targetSize = 1000;
+            canvas.width = targetSize;
+            canvas.height = targetSize;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, targetSize, targetSize);
+            URL.revokeObjectURL(url);
+
+            canvas.toBlob(function(blobImg) {
+                if (blobImg) {
+                    const downloadUrl = URL.createObjectURL(blobImg);
+                    const link = document.createElement('a');
+                    link.href = downloadUrl;
+                    link.download = name + '.' + ext;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    setTimeout(() => URL.revokeObjectURL(downloadUrl), 100);
+                } else {
+                    const dataUrl = canvas.toDataURL(mimeType, 0.95);
+                    const link = document.createElement('a');
+                    link.href = dataUrl;
+                    link.download = name + '.' + ext;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                }
+            }, mimeType, 0.95);
+        };
+
+        img.onerror = function() {
+            alert("图片导出失败，您的浏览器可能限制了本地图片转换。您可以尝试选择【导出 SVG】或直接长按预览图保存。\n（来自制作人的提示：因为部分浏览器的使用限制，无法导出jpg图片,如果想要保存图片，请使用屏幕截图裁剪等方式.）");
+        };
+        
+        img.src = url;
+    }
+
+    // ---------- 一键重置所有设置到初始状态 ----------
+    function resetAll() {
+        // 文字输入
+        document.getElementById('topText').value = '';
+        document.getElementById('bottomText').value = '';
+        document.getElementById('yearText').value = '';
+
+        // 下拉框默认
+        document.getElementById('fontFamily').value = "'Noto Serif SC', serif";
+        document.getElementById('yearFontFamily').value = "'Noto Serif SC', serif";
+        document.getElementById('ringMode').value = '1';
+        document.getElementById('ringShape').value = 'circle';
+        document.getElementById('logoColorMode').value = 'original';
+
+        // 颜色重置
+        const colorDefaults = {
+            textColor: '#7d9fb8',
+            ringColor: '#7d9fb8',
+            topGradColor: '#7d9fb8',
+            bottomGradColor: '#a3c4d9',
+            centerBgColor: '#7d9fb8',
+            yearColor: '#ffffff'
+        };
+        for (const [id, val] of Object.entries(colorDefaults)) {
+            document.getElementById(id).value = val;
+            document.getElementById(id + 'Hex').value = val;
+        }
+
+        // 滑块重置 (id, value)
+        const sliderDefaults = [
+            ['textOpacity', 100],
+            ['ringOpacity', 100],
+            ['centerBgOpacity', 100],
+            ['topSize', 76],
+            ['topWeight', 700],
+            ['bottomSize', 36],
+            ['bottomWeight', 400],
+            ['topHOffset', 0],
+            ['topRadiusOffset', 0],
+            ['bottomHOffset', 0],
+            ['bottomRadiusOffset', 0],
+            ['textSpan', 80],
+            ['bottomSpan', 80],
+            ['ringRadius', 220],
+            ['ringThickness', 30],
+            ['ringGap', 10],
+            ['overallXOffset', 0],
+            ['logoSize', 200],
+            ['logoRotate', 0],
+            ['logoYOffset', 0],
+            ['logoXOffset', 0],
+            ['centerBgSize', 300],
+            ['centerBgXOffset', 0],
+            ['centerBgYOffset', 0],
+            ['yearSize', 28],
+            ['yearXOffset', 0],
+            ['yearYOffset', 0],
+            ['sampleX', 50],
+            ['sampleY', 50]
+        ];
+        sliderDefaults.forEach(([id, val]) => {
+            document.getElementById(id).value = val;
+            const num = document.getElementById(id + 'Num');
+            if (num) num.value = val;
+            updateHint(id, val);
+        });
+
+        // 复选框重置
+        document.getElementById('useGradient').checked = false;
+        document.getElementById('gradientControls').style.display = 'none';
+        document.getElementById('enableCenterBg').checked = false;
+        document.getElementById('logoMultiply').checked = false;
+
+        // 清除上传的图片
+        logoDataUrl = null;
+        rawLogoDataUrl = null;
+        document.getElementById('fileStatus').innerHTML = `
+            <span>未选择图片</span>
+            <button class="btn btn-sm" style="background:#D9E8D7; margin-top:0; padding: 4px 12px;" onclick="removeLogoWhiteBg()">✨ 一键去除图片白底</button>
+        `;
+
+        updateDesign();
+    }
+
+    window.onload = function() {
+        const rangeIds = [
+            'textOpacity', 'ringOpacity', 'centerBgOpacity', 'sampleX', 'sampleY',
+            'topSize', 'topWeight', 'bottomSize', 'bottomWeight',
+            'topHOffset', 'topRadiusOffset', 'bottomHOffset', 'bottomRadiusOffset',
+            'textSpan', 'bottomSpan', 'ringRadius', 'ringThickness', 'ringGap',
+            'overallXOffset', 'logoSize', 'logoRotate', 'logoYOffset', 'logoXOffset',
+            'centerBgSize', 'centerBgXOffset', 'centerBgYOffset',
+            'yearSize', 'yearXOffset', 'yearYOffset'
+        ];
+        rangeIds.forEach(id => syncNumFromRange(id));
+        updateDesign();
+    };
+</script>
+</body>
+</html> 
+<!-- 代码由此结束 -->
+        </template>
+        <!-- 槽位2：学生证制作工具 -->
+        <template id="tool-code-2">
+<!-- 代码从此开始 -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes, viewport-fit=cover">
+    <title>门派学生证 · 学生版</title>
+    <link href="https://fonts.loli.net/css2?family=Noto+Sans+SC:wght@100..900&family=Noto+Serif+SC:wght@400;700&family=ZCOOL+XiaoWei&family=ZCOOL+KuaiLe&family=Zhi+Mang+Xing&family=Liu+Jian+Mao+Cao&display=swap" rel="stylesheet">
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        @import url('https://cdn.jsdelivr.net/npm/opposans');
+        @import url('https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen/lxgwwenkaiscreen.css');
+        @font-face {
+            font-family: 'PangMenZhengDao';
+            src: url('https://cdn.jsdelivr.net/npm/pmzd-font/ttf/PangMenZhengDaoTitle-TTF.ttf') format('truetype');
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        html,
+        body {
+            height: 100%;
+            overflow: hidden;
+            background: #F5F9F2;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            height: 100vh;
+            background: #FCFAF5;
+            border: 4px dashed #9DBBA0;
+            border-radius: 30px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.03);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 10px;
+        }
+
+        .preview-box {
+            flex-shrink: 0;
+            max-height: 55vh;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding-bottom: 10px;
+            border-bottom: 2px dashed #D9E8D7;
+            margin-bottom: 10px;
+        }
+        .top-notice {
+            font-size: 11px;
+            color: #999;
+            text-align: center;
+            background: #fffbe6;
+            border: 1px solid #ffe58f;
+            border-radius: 8px;
+            padding: 4px 12px;
+            margin-bottom: 4px;
+            width: 100%;
+            max-width: 500px;
+        }
+        .main-title {
+            font-size: 24px;
+            color: #4A6F48;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 2px;
+        }
+        .sub-title {
+            font-size: 13px;
+            color: #888;
+            text-align: center;
+            margin-bottom: 2px;
+        }
+        #exportContainer {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+            transform-origin: top center;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .card-wrapper {
+            background: #fff;
+            border-radius: 20px;
+            padding: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+            width: 100%;
+        }
+        .card-face {
+            width: 100%;
+            background: #fff;
+            border-radius: 16px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .header-bar {
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            background: #7d9fb8;
+            position: relative;
+            overflow: hidden;
+            transition: height 0.1s;
+        }
+        .texture-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            mix-blend-mode: multiply;
+            background-size: cover;
+            background-repeat: no-repeat;
+            opacity: 0.3;
+            z-index: 1;
+        }
+        .header-content {
+            z-index: 2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            position: relative;
+        }
+        .school-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+        }
+        #frontLogo {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translate(0, -50%);
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            object-fit: contain;
+            padding: 2px;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .school-name {
+            font-size: 16px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            margin-left: 48px;
+            display: inline-block;
+        }
+        .card-title {
+            font-size: 14px;
+            font-weight: bold;
+            text-align: right;
+            line-height: 1.2;
+        }
+        .card-title span {
+            font-weight: normal;
+            font-size: 10px;
+            opacity: 0.8;
+        }
+
+        .card-body {
+            padding: 16px;
+            display: flex;
+            gap: 15px;
+            background: #ffffff;
+        }
+        .photo-section {
+            width: 100px;
+            height: 120px;
+            flex-shrink: 0;
+            position: relative;
+            cursor: pointer;
+        }
+        #photoPreview {
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            border: 1px solid #eaeaea;
+            object-fit: cover;
+            background: #f4f4f4;
+        }
+        #photoInput {
+            display: none;
+        }
+        .info-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            gap: 2px;
+        }
+        .info-row {
+            display: flex;
+            border-bottom: 1px solid #f0f0f0;
+            padding: 4px 0;
+            align-items: baseline;
+        }
+        .info-label {
+            width: 50px;
+            font-size: 12px;
+            color: #888;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+        .info-value {
+            flex: 1;
+            font-size: 13px;
+            color: #333;
+            border: none;
+            background: transparent;
+            outline: none;
+            padding-left: 4px;
+        }
+
+        .card-back {
+            padding: 16px;
+            border-top: 4px dashed #e0e0e0;
+            background: #fafafa;
+            position: relative;
+            overflow: hidden;
+            min-height: 160px;
+        }
+        .back-logo-area {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            pointer-events: none;
+        }
+        #backLogo {
+            width: 60px;
+            height: 60px;
+            border-radius: 10px;
+            object-fit: contain;
+            background: transparent;
+            padding: 4px;
+            border: 1px solid #e0e0e0;
+        }
+        .back-text-area {
+            position: relative;
+            z-index: 2;
+            padding-left: 0;
+        }
+        .back-text-area h3 {
+            font-size: 14px;
+            color: #333;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        .rules {
+            font-size: 11px;
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+        .barcode-line {
+            width: 100px;
+            height: 16px;
+            background: repeating-linear-gradient(90deg, #333, #333 2px, transparent 2px, transparent 4px);
+        }
+        .back-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 10px;
+            color: #888;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        .poem-watermark {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            user-select: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .student-controls {
+            flex: 1;
+            overflow-y: auto;
+            padding: 5px 15px 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .student-controls .form-group {
+            margin-bottom: 6px;
+        }
+        .student-controls label {
+            font-weight: 700;
+            font-size: 13px;
+            color: #4A6F48;
+            margin-bottom: 3px;
+            display: block;
+        }
+        .student-controls input,
+        .student-controls select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 2px solid #D9E8D7;
+            border-radius: 12px;
+            font-size: 13px;
+            background: #FFFFFF;
+            outline: none;
+        }
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            text-align: center;
+        }
+        .btn-success {
+            background: #4A6F48;
+            color: #fff;
+            width: 100%;
+        }
+        .btn-sm {
+            padding: 8px 14px;
+            font-size: 13px;
+            border-radius: 30px;
+            background: #B9D1B5;
+            color: #4A6F48;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .section-title {
+            border-bottom: 1px solid #e4efe2;
+            padding-bottom: 6px;
+            font-weight: bold;
+            color: #4A6F48;
+            font-size: 15px;
+            margin: 10px 0 6px;
+        }
+        .copyright {
+            font-size: 10px;
+            color: #aaa;
+            text-align: center;
+            line-height: 1.5;
+            padding-top: 8px;
+            border-top: 1px solid #e4efe2;
+            margin-top: 5px;
+        }
+        .hidden-control {
+            display: none;
+        }
+        h2 {
+            font-size: 20px;
+            color: #4A6F48;
+            margin-bottom: 4px;
+            font-weight: bold;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="preview-box">
+            <div class="top-notice">📱 手机用户推荐使用浏览器“电脑模式”获得最佳体验</div>
+            <div class="main-title">学生证制作工具</div>
+            <div class="sub-title">编辑器制作人：momo（叫花叽版）</div>
+            <div id="exportContainer">
+                <div class="card-wrapper">
+                    <div class="card-face">
+                        <div class="header-bar" id="headerBar">
+                            <div class="texture-overlay" id="textureOverlay"></div>
+                            <div class="header-content">
+                                <div class="school-group">
+                                    <img id="frontLogo" src="" alt="校徽">
+                                    <span class="school-name" id="schoolNameText">藏剑财经大学</span>
+                                </div>
+                                <div class="card-title" id="cardTitleEl">学生证 /<br><span id="cardTitleSub">STUDENT ID</span></div>
+                            </div>
+                        </div>
+                        <div class="card-body" id="frontCardBody">
+                            <div class="photo-section" onclick="document.getElementById('photoInput').click()">
+                                <img id="photoPreview" src="https://i.ibb.co/0j79DGnM/Camera-1040g3k831evoumad6i005ndh8j9g97mp6tt9u1o.jpg" alt="点击上传照片">
+                                <input type="file" id="photoInput" accept="image/*" onchange="loadPhoto(event)">
+                            </div>
+                            <div class="info-section" id="mainInfoSection">
+                                <div class="info-row"><span class="info-label">姓 名</span><input class="info-value" id="displayName" value="叶英" oninput="updateAll()"></div>
+                                <div class="info-row"><span class="info-label">性 别</span><select class="info-value" id="displayGender" onchange="updateAll()"><option value="男">男</option><option value="女">女</option></select></div>
+                                <div class="info-row"><span class="info-label">出生日期</span><input class="info-value" id="displayBirth" value="0705年12月26日" oninput="updateAll()"></div>
+                                <div class="info-row"><span class="info-label">入学日期</span><input class="info-value" id="displayEnroll" value="0705年9月1日" oninput="updateAll()"></div>
+                                <div class="info-row" style="border-bottom:none; margin-top:2px;">
+                                    <span class="info-label">院 系</span>
+                                    <input class="info-value department" id="displayDept" value="御神一脉" oninput="updateAll()">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-wrapper">
+                    <div class="card-face card-back" id="backCardFace">
+                        <div id="poemWatermark" class="poem-watermark"></div>
+                        <div class="back-logo-area">
+                            <img id="backLogo" src="" alt="门派Logo">
+                        </div>
+                        <div class="back-text-area" id="backTextArea">
+                            <h3 id="backTitleH3">注意事项</h3>
+                            <div class="rules" id="rulesContent">1. 请将本卡贴近感应区使用。<br>2. 请勿将本卡弯折或靠近热源。<br>3. 遗失或损坏请及时挂失补办。<br>4. 本卡仅限本人使用，不得转借。<br>5. 本卡由藏剑财经大学颁发，如遗失请联系学院官方电话补办。</div>
+                            <div class="back-footer" id="backFooterSection">
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <div class="barcode-line"></div>
+                                    <span>学号：<input id="studentIdInput" value="2026072001" style="width:80px; border:none; background:transparent;" oninput="updateAll()"></span>
+                                </div>
+                                <span>电话：<input id="phoneInput" value="49314856083" style="width:110px; border:none; background:transparent;" oninput="updateAll()"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="student-controls">
+            <h2>✏️ 我的学生证</h2>
+            <div class="form-group">
+                <label>选择门派</label>
+                <select id="presetSelectStudent" onchange="applyPresetStudent()"></select>
+            </div>
+
+            <!-- 卡片显示调节（学生可自由缩放、移动） -->
+            <div class="section-title">📐 卡片显示调节</div>
+            <div class="form-group">
+                <label>整体缩放 (0.3~2.5)</label>
+                <input type="range" id="studentCardScale" min="0.3" max="2.5" step="0.05" value="0.9" oninput="syncStudentScale()">
+                <span style="font-size:11px;color:#888;">当前：<span id="studentScaleVal">0.9</span> 倍</span>
+            </div>
+            <div class="form-group">
+                <label>X轴偏移 (±500)</label>
+                <input type="range" id="studentOffsetX" min="-500" max="500" value="-255" oninput="syncStudentOffset()">
+                <span style="font-size:11px;color:#888;">当前：<span id="studentOffsetXVal">-255</span> px</span>
+            </div>
+            <div class="form-group">
+                <label>Y轴偏移 (±500)</label>
+                <input type="range" id="studentOffsetY" min="-500" max="500" value="50" oninput="syncStudentOffset()">
+                <span style="font-size:11px;color:#888;">当前：<span id="studentOffsetYVal">50</span> px</span>
+            </div>
+
+            <div class="form-group">
+                <label>门派名称 X偏移</label>
+                <input type="range" id="schoolNameXStudent" min="-200" max="200" value="45" oninput="document.getElementById('schoolNameX').value=this.value; updateAll(); document.getElementById('schoolNameXVal').innerText=this.value;">
+                <span style="font-size:11px;color:#888;">当前偏移：<span id="schoolNameXVal">45</span> px</span>
+            </div>
+            <div class="form-group">
+                <label>姓 名</label>
+                <input type="text" id="displayName" value="叶英" oninput="updateAll()">
+            </div>
+            <div class="form-group">
+                <label>性 别</label>
+                <select id="displayGender" onchange="updateAll()">
+                    <option value="男">男</option>
+                    <option value="女">女</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>出生日期</label>
+                <input type="text" id="displayBirth" value="0705年12月26日" oninput="updateAll()">
+            </div>
+            <div class="form-group">
+                <label>入学日期</label>
+                <input type="text" id="displayEnroll" value="0705年9月1日" oninput="updateAll()">
+            </div>
+
+            <div class="section-title">🎓 院系称号</div>
+            <div class="form-group">
+                <label>选择门派称号</label>
+                <select id="titleSelect" onchange="updateTitlePreview()"></select>
+            </div>
+            <div class="form-group">
+                <label>班级数字</label>
+                <input type="number" id="classNumber" value="1" min="1" max="99" style="width:80px;">
+            </div>
+            <button class="btn btn-sm" onclick="applyTitle()">📝 应用称号到院系</button>
+
+            <div class="section-title">📷 导出</div>
+            <button class="btn btn-success" onclick="saveCardAsImage()">📷 保存学生证为图片</button>
+
+            <div class="copyright">
+                本编辑器内置字体均使用免费可商用字体，您创作导出的作品可自由商用。<br>
+                但编辑器软件本体严禁二次打包、拆解后商业化售卖开发。<br>
+                编辑器制作人保留全部编辑器版权。<br>
+                使用本编辑器创作时，您自行导入的图片素材版权由本人全权负责，若产生侵权纠纷，责任与编辑器无关。
+            </div>
+        </div>
+
+        <!-- 管理员完整控制面板（隐藏） -->
+        <div class="controls hidden-control" id="controlPanel">
+            <div class="col-span-2"><h2>🎛 独立控制台</h2></div>
+
+            <div class="col-span-2 section-title">🏫 门派预设</div>
+            <div id="section1" class="control-section"><div class="form-group"><label>选择门派主题</label><select id="presetSelect" onchange="applyPreset()"></select></div>
+            <div class="form-group"><label>自定义门派名称</label><input type="text" id="customSchoolName" value="藏剑财经大学" oninput="updateAll()"></div></div>
+
+            <div class="col-span-2 section-title">📐 卡片尺寸与偏移</div>
+            <div id="section2" class="control-section">
+                <div class="form-group"><label>整体缩放</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="cardScaleD">0.9</span></div><input type="range" id="cardScale" min="0.3" max="2.5" step="0.05" value="0.9" oninput="document.getElementById('cardScaleD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>X偏移</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="cardOffsetXD">-255</span></div><input type="range" id="cardOffsetX" min="-500" max="500" value="-255" oninput="document.getElementById('cardOffsetXD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>Y偏移</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="cardOffsetYD">50</span></div><input type="range" id="cardOffsetY" min="-500" max="500" value="50" oninput="document.getElementById('cardOffsetYD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>门派名称 X偏移</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="schoolNameXD">45</span></div><input type="range" id="schoolNameX" min="-200" max="200" value="45" oninput="document.getElementById('schoolNameXD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>正面内边距(上)</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="cardPadTD">25</span></div><input type="range" id="cardPadT" min="0" max="60" value="25" oninput="document.getElementById('cardPadTD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>正面内边距(下)</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="cardPadBD">46</span></div><input type="range" id="cardPadB" min="0" max="60" value="46" oninput="document.getElementById('cardPadBD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>正面内边距(左右)</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="cardPadLRD">23</span></div><input type="range" id="cardPadLR" min="0" max="60" value="23" oninput="document.getElementById('cardPadLRD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>顶部栏高度</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="headerHeightD">115</span></div><input type="range" id="headerHeight" min="30" max="150" value="115" oninput="document.getElementById('headerHeightD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>正背面间距</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="cardGapD">25</span></div><input type="range" id="cardGap" min="0" max="60" value="25" oninput="document.getElementById('cardGapD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>照片区域高度</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="photoHeightD">120</span></div><input type="range" id="photoHeight" min="80" max="200" value="120" oninput="document.getElementById('photoHeightD').innerText=this.value; updateAll();"></div></div>
+            </div>
+
+            <div class="col-span-2 section-title">📏 背面独立尺寸</div>
+            <div id="section3" class="control-section">
+                <div class="form-group"><label><input type="checkbox" id="syncBackSize" onchange="updateAll()"> 同步正面尺寸</label></div>
+                <div class="form-group"><label>背面内边距(上)</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="backPadTD">60</span></div><input type="range" id="backPadT" min="0" max="60" value="60" oninput="document.getElementById('backPadTD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>背面内边距(下)</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="backPadBD">60</span></div><input type="range" id="backPadB" min="0" max="60" value="60" oninput="document.getElementById('backPadBD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>背面内边距(左右)</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="backPadLRD">53</span></div><input type="range" id="backPadLR" min="0" max="60" value="53" oninput="document.getElementById('backPadLRD').innerText=this.value; updateAll();"></div></div>
+            </div>
+
+            <div class="col-span-2 section-title">🎨 颜色与渐变</div>
+            <div id="section4" class="control-section">
+                <div class="form-group"><label>主色调</label><div class="color-panel"><input type="color" id="mainColor" value="#f4ce35" oninput="syncHex('mainColor'); updateAll();"><input type="text" id="mainColorHex" value="#f4ce35" oninput="syncColor('mainColor');"></div></div>
+                <div class="form-group"><label>顶部文字颜色</label><div class="color-panel"><input type="color" id="textColor" value="#ffffff" oninput="syncHex('textColor'); updateAll();"><input type="text" id="textColorHex" value="#ffffff" oninput="syncColor('textColor');"></div></div>
+                <div class="form-group"><label>卡片外框底色</label><div class="color-panel"><input type="color" id="cardBgColor" value="#f4ce35" oninput="syncHex('cardBgColor'); updateAll();"><input type="text" id="cardBgColorHex" value="#f4ce35" oninput="syncColor('cardBgColor');"></div></div>
+                <div class="form-group"><label>外框透明度</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="cardBgAlphaD">21</span></div><input type="range" id="cardBgAlpha" min="0" max="100" value="21" oninput="document.getElementById('cardBgAlphaD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label><input type="checkbox" id="useGradient" onchange="updateAll()"> 启用顶部渐变 (左→右)</label></div>
+                <div class="form-group"><label>渐变透明度</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="gradientOpacityD">100</span></div><input type="range" id="gradientOpacity" min="0" max="100" value="100" oninput="document.getElementById('gradientOpacityD').innerText=this.value; updateAll();"></div></div>
+                <div class="col-span-2 form-group"><label>上传材质底图</label><input type="file" id="textureUpload" accept="image/*" onchange="handleTextureUpload(event)"><span id="textureStatus">未选择</span><label><input type="checkbox" id="textureGrayScale" onchange="updateAll()"> 灰度</label></div>
+                <div class="form-group"><label>材质透明度</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="textureOpacityDisplay">30</span></div><input type="range" id="textureOpacity" min="0" max="100" value="30" oninput="document.getElementById('textureOpacityDisplay').innerText=this.value; updateAll();"></div></div>
+            </div>
+
+            <div class="col-span-2 section-title">🔤 文字独立控制</div>
+            <div id="section5" class="control-section">
+                <div class="form-group"><label>门派名称 字体</label><select id="fontSchool" onchange="updateAll()"></select></div>
+                <div class="form-group"><label>大小</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="fontSchoolSizeD">31</span></div><input type="range" id="fontSchoolSize" min="10" max="60" value="31" oninput="document.getElementById('fontSchoolSizeD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>粗细</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="fontSchoolWeightD">700</span></div><input type="range" id="fontSchoolWeight" min="100" max="900" step="100" value="700" oninput="document.getElementById('fontSchoolWeightD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>卡片标题 字体</label><select id="fontCardTitle" onchange="updateAll()"></select></div>
+                <div class="form-group"><label>大小</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="fontCardTitleSizeD">31</span></div><input type="range" id="fontCardTitleSize" min="8" max="40" value="31" oninput="document.getElementById('fontCardTitleSizeD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>粗细</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="fontCardTitleWeightD">700</span></div><input type="range" id="fontCardTitleWeight" min="100" max="900" step="100" value="700" oninput="document.getElementById('fontCardTitleWeightD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label><input type="checkbox" id="cardTitleItalic" checked onchange="updateAll()"> 斜体</label></div>
+                <div class="form-group"><label>信息栏 字体</label><select id="fontInfo" onchange="updateAll()"></select></div>
+                <div class="form-group"><label>大小</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="fontInfoSizeD">14</span></div><input type="range" id="fontInfoSize" min="8" max="40" value="14" oninput="document.getElementById('fontInfoSizeD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>粗细</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="fontInfoWeightD">300</span></div><input type="range" id="fontInfoWeight" min="100" max="900" step="100" value="300" oninput="document.getElementById('fontInfoWeightD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>左边距</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="infoMarginLeftD">26</span></div><input type="range" id="infoMarginLeft" min="0" max="80" value="26" oninput="document.getElementById('infoMarginLeftD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>背面标题 字体</label><select id="fontBackTitle" onchange="updateAll()"></select></div>
+                <div class="form-group"><label>大小</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="fontBackTitleSizeD">24</span></div><input type="range" id="fontBackTitleSize" min="8" max="36" value="24" oninput="document.getElementById('fontBackTitleSizeD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>粗细</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="fontBackTitleWeightD">500</span></div><input type="range" id="fontBackTitleWeight" min="100" max="900" step="100" value="500" oninput="document.getElementById('fontBackTitleWeightD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>背面内容 字体</label><select id="fontRules" onchange="updateAll()"></select></div>
+                <div class="form-group"><label>大小</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="fontRulesSizeD">13</span></div><input type="range" id="fontRulesSize" min="6" max="30" value="13" oninput="document.getElementById('fontRulesSizeD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>粗细</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="fontRulesWeightD">900</span></div><input type="range" id="fontRulesWeight" min="100" max="900" step="100" value="900" oninput="document.getElementById('fontRulesWeightD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>底部 字体</label><select id="fontFooter" onchange="updateAll()"></select></div>
+                <div class="form-group"><label>大小</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="fontFooterSizeD">12</span></div><input type="range" id="fontFooterSize" min="6" max="24" value="12" oninput="document.getElementById('fontFooterSizeD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>粗细</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="fontFooterWeightD">500</span></div><input type="range" id="fontFooterWeight" min="100" max="900" step="100" value="500" oninput="document.getElementById('fontFooterWeightD').innerText=this.value; updateAll();"></div></div>
+            </div>
+
+            <div class="col-span-2 section-title">📍 背面文字偏移</div>
+            <div id="section6" class="control-section">
+                <div class="form-group"><label>X偏移</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="backTextXD">-28</span></div><input type="range" id="backTextX" min="-200" max="200" value="-28" oninput="document.getElementById('backTextXD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>Y偏移</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="backTextYD">-8</span></div><input type="range" id="backTextY" min="-200" max="200" value="-8" oninput="document.getElementById('backTextYD').innerText=this.value; updateAll();"></div></div>
+                <div class="col-span-2 form-group"><label>注意事项内容</label><textarea id="rulesTextarea" rows="3" oninput="updateAll()"></textarea></div>
+            </div>
+
+            <div class="col-span-2 section-title">🖼 Logo图片</div>
+            <div id="section7" class="control-section">
+                <div class="col-span-2 form-group"><label>上传Logo</label><input type="file" id="logoUpload" accept="image/*" onchange="handleLogoUpload(event)"><span id="logoStatus">未选择</span></div>
+                <div class="col-span-2 form-group"><label>内置图库</label><select id="builtinImageSelect" onchange="loadBuiltinImage()"></select></div>
+            </div>
+
+            <div class="col-span-2 section-title">📍 正面Logo</div>
+            <div id="section8" class="control-section">
+                <div class="form-group"><label>大小</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="frontLogoSizeD">95</span></div><input type="range" id="frontLogoSize" min="10" max="300" value="95" oninput="document.getElementById('frontLogoSizeD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>X偏移</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="frontLogoXD">-4</span></div><input type="range" id="frontLogoX" min="-200" max="200" value="-4" oninput="document.getElementById('frontLogoXD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>Y偏移</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="frontLogoYD">0</span></div><input type="range" id="frontLogoY" min="-200" max="200" value="0" oninput="document.getElementById('frontLogoYD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>透明度</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="frontLogoOpacityD">100</span></div><input type="range" id="frontLogoOpacity" min="0" max="100" value="100" oninput="document.getElementById('frontLogoOpacityD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>叠底/变白</label><div><label><input type="checkbox" id="frontMultiply" checked onchange="updateAll()"> 正片叠底</label> <label><input type="checkbox" id="frontWhite" checked onchange="updateAll()"> 变白</label></div></div>
+            </div>
+
+            <div class="col-span-2 section-title">📍 背面Logo</div>
+            <div id="section9" class="control-section">
+                <div class="form-group"><label>大小</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="backLogoSizeD">275</span></div><input type="range" id="backLogoSize" min="10" max="300" value="275" oninput="document.getElementById('backLogoSizeD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>X偏移</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="backLogoXD">200</span></div><input type="range" id="backLogoX" min="-200" max="200" value="200" oninput="document.getElementById('backLogoXD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>Y偏移</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="backLogoYD">-23</span></div><input type="range" id="backLogoY" min="-200" max="200" value="-23" oninput="document.getElementById('backLogoYD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>透明度</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="backLogoOpacityD">21</span></div><input type="range" id="backLogoOpacity" min="0" max="100" value="21" oninput="document.getElementById('backLogoOpacityD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>叠底/变白</label><div><label><input type="checkbox" id="backMultiply" checked onchange="updateAll()"> 正片叠底</label> <label><input type="checkbox" id="backWhite" onchange="updateAll()"> 变白</label></div></div>
+            </div>
+
+            <div class="col-span-2 section-title">📜 门派诗</div>
+            <div id="section10" class="control-section">
+                <div class="col-span-2 form-group"><label>诗句内容</label><textarea id="poemText" rows="2" oninput="updateAll()">秀水灵山隐剑踪，不问江湖铸青锋。逍遥此身君子意，一壶温酒向长空。</textarea></div>
+                <div class="form-group"><label>字体</label><select id="poemFont" onchange="updateAll()"></select></div>
+                <div class="form-group"><label>大小</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="poemSizeD">20</span></div><input type="range" id="poemSize" min="10" max="120" value="20" oninput="document.getElementById('poemSizeD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>透明度</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="poemOpacityD">55</span></div><input type="range" id="poemOpacity" min="0" max="100" value="55" oninput="document.getElementById('poemOpacityD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>上半部 X</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="poemTopXD">200</span></div><input type="range" id="poemTopX" min="-200" max="200" value="200" oninput="document.getElementById('poemTopXD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>上半部 Y</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="poemTopYD">5</span></div><input type="range" id="poemTopY" min="-200" max="200" value="5" oninput="document.getElementById('poemTopYD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>下半部 X</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="poemBotXD">155</span></div><input type="range" id="poemBotX" min="-200" max="200" value="155" oninput="document.getElementById('poemBotXD').innerText=this.value; updateAll();"></div></div>
+                <div class="form-group"><label>下半部 Y</label><div class="slider-group"><div class="slider-input-row"><span class="slider-val-left" id="poemBotYD">-63</span></div><input type="range" id="poemBotY" min="-200" max="200" value="-63" oninput="document.getElementById('poemBotYD').innerText=this.value; updateAll();"></div></div>
+            </div>
+
+            <div class="col-span-2 section-title">🎓 院系称号</div>
+            <div id="section11" class="control-section">
+                <div class="form-group"><label>选择门派称号</label><select id="titleSelectHidden" onchange="updateTitlePreview()"></select></div>
+                <div class="form-group"><label>班级数字</label><input type="number" id="classNumberHidden" value="1" min="1" max="99" style="width:80px;"></div>
+                <button class="btn btn-sm" onclick="applyTitleHidden()">📝 应用称号</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const FONT_OPTIONS = [
+            { value: "'Noto Serif SC', serif", label: '思源宋体' },
+            { value: "'Noto Sans SC', sans-serif", label: '思源黑体' },
+            { value: "'Alibaba PuHuiTi', sans-serif", label: '阿里巴巴普惠体' },
+            { value: "'HarmonyOS Sans', sans-serif", label: '鸿蒙' },
+            { value: "'MiSans', sans-serif", label: '小米 MiSans' },
+            { value: "'OPPO Sans', sans-serif", label: 'OPPO Sans' },
+            { value: "'LXGW WenKai', serif", label: '霞鹜文楷' },
+            { value: "'ZCOOL KuaiHei', sans-serif", label: '站酷高端黑' },
+            { value: "'PangMenZhengDao', sans-serif", label: '庞门正道标题体' },
+            { value: "'ZCOOL XiaoWei', serif", label: '站酷小魏体' },
+            { value: "'Zhi Mang Xing', cursive", label: '智勇行书' },
+            { value: "'Liu Jian Mao Cao', cursive", label: '刘建茂草' },
+            { value: "'ZCOOL KuaiLe', sans-serif", label: '站酷快乐体' },
+        ];
+
+        function populateFontSelects() {
+            const ids = ['fontSchool', 'fontCardTitle', 'fontInfo', 'fontBackTitle', 'fontRules', 'fontFooter', 'poemFont'];
+            ids.forEach(id => {
+                const sel = document.getElementById(id);
+                if (!sel) return;
+                sel.innerHTML = FONT_OPTIONS.map(f => `<option value="${f.value}">${f.label}</option>`).join('');
+            });
+            document.getElementById('fontSchool').value = "'Noto Serif SC', serif";
+            document.getElementById('fontCardTitle').value = "'ZCOOL KuaiHei', sans-serif";
+            document.getElementById('fontInfo').value = "'Noto Sans SC', sans-serif";
+            document.getElementById('fontBackTitle').value = "'Noto Sans SC', sans-serif";
+            document.getElementById('fontRules').value = "'Noto Sans SC', sans-serif";
+            document.getElementById('fontFooter').value = "'ZCOOL XiaoWei', serif";
+            document.getElementById('poemFont').value = "'Zhi Mang Xing', cursive";
+        }
+
+        let logoDataUrl = null,
+            rawLogoDataUrl = null,
+            textureDataUrl = null;
+
+        const presetData = [
+            { name: '纯阳宫学院', color: '#6E769E',
+                poem: '昆仑玄境山外山，乾坤阴阳有洞天。只问真君何处有，不向江湖寻剑仙。', master: '李忘生', gender: '男',
+                birth: '0693年7月11日', branch: '纯阳子一脉', founded: '0704', titles: ['静虚', '玉虚', '清虚', '灵虚', '紫虚', '金虚',
+                    '冲虚'
+                ] },
+            { name: '七秀舞蹈学院', color: '#D89F9F',
+                poem: '西子湖畔西子情，楼外楼中雨霖铃。画廊绣舫霓裳舞，小桥流水叶娉婷。', master: '叶芷青', gender: '女',
+                birth: '0710年10月8日', branch: '', founded: '0710', titles: ['绮秀', '楚秀', '燕秀', '菡秀', '昭秀', '薇秀',
+                '琴秀'] },
+            { name: '万花医科大学', color: '#9D89B6',
+                poem: '春兰秋菊夏清风，三星望月挂夜空。不求独避风雨外，只笑桃源非梦中。', master: '东方宇轩', gender: '男',
+                birth: '0703年12月4日', branch: '', founded: '0735', titles: ['杏林', '书墨', '丹青', '星弈', '商羽', '天工',
+                '芳主'] },
+            { name: '长歌音乐学院', color: '#9EBFC0',
+                poem: '儒门有志羁风雨，失鹿山河散若星。千古文人侠客梦，肯将碧血写丹青。', master: '杨逸飞', gender: '男',
+                birth: '0718年8月1日', branch: '', founded: '0627', titles: ['清弦', '平调', '凝徽', '泛音', '流徵', '清角',
+                '太簇'] },
+            { name: '藏剑财经大学', color: '#F4CE35',
+                poem: '秀水灵山隐剑踪，不问江湖铸青锋。逍遥此身君子意，一壶温酒向长空。', master: '叶英', gender: '男',
+                birth: '0705年12月26日', branch: '御神一脉', founded: '0705', titles: ['御神', '正阳', '碎星', '无双', '流风', '残雪',
+                    '长生'
+                ] },
+            { name: '天策国防大学', color: '#994339',
+                poem: '长河落日东都城，铁马戍边将军坟。尽诛宵小天策义，长枪独守大唐魂。', master: '李承恩', gender: '男',
+                birth: '0710年5月2日', branch: '', founded: '0621', titles: ['如晦', '无忌', '卫公', '叔夜', '玄戈', '斩楼',
+                '知节'] },
+            { name: '少林佛学院', color: '#D3C081',
+                poem: '古刹紫竹禅钟鸣，降妖伏魔江湖行。佛音亦有豪情意，天下武功出少林！', master: '玄正', gender: '男',
+                birth: '0670年2月25日', branch: '', founded: '0495', titles: ['道', '清', '虚', '明', '行'] },
+            { name: '唐门理工大学', color: '#569BC3',
+                poem: '蜀中世家纷争事，暗起云涌逍九天。针翎钉棘十指牵，暴雨飞星乾坤颠。', master: '梁翠玉', gender: '女', birth: '',
+                branch: '', founded: '', titles: ['天罗', '九宫', '引羽', '天绝', '穿杨', '飞星', '鬼斧', '千机'] },
+            { name: '明教大学', color: '#B2644F',
+                poem: '白沙大漠玉笛吹，一去三生渐忘谁。日月同辉出乱世，光明圣火盼东归。', master: '陆危楼', gender: '男', birth: '',
+                branch: '', founded: '0707', titles: ['辉日', '影月', '琉金', '妙火', '洪水', '星木', '方土'] },
+            { name: '南疆五仙大学', color: '#A392B5',
+                poem: '蛇蝎为伴蛛为邻，千蝶绕笛蛊无形。世人皆惧断肠物，不见最毒在人心。', master: '曲云', gender: '女', birth: '',
+                branch: '', founded: '', titles: ['灵蛇', '玉蟾', '凤蜈', '圣蝎', '天蛛', '冰蟾', '火鲤'] },
+            { name: '雁门苍云大学', color: '#595959',
+                poem: '歌起征思芦管怨，透穿玄甲朔风寒。黄泉作酒酬兄弟，战尽狂沙血未干。', master: '长孙忘情', gender: '女', birth: '',
+                branch: '', founded: '0620', titles: ['引月', '轻眉', '折锋', '断戈', '戍边', '归尘', '守朔'] },
+            { name: '河朔霸刀大学', color: '#64627B',
+                poem: '寥落尘寰数十载，何曾开眼论豪英。刀光起处鲸吞海，誓将浮名敬死生。', master: '柳静海', gender: '男', birth: '',
+                branch: '', founded: '0613', titles: ['惊澜', '吞吴', '归雁', '命途', '夕容', '月痕', '朝容'] },
+            { name: '万灵大学', color: '#CAA95E',
+                poem: '踽行浊世茕茕影，试以稚心问万灵。合神成契同归去，山海与游赴苍冥。', master: '颂少风', gender: '男', birth: '',
+                branch: '', founded: '0758', titles: ['逐禽', '驯灵', '寻踪', '观狩', '栖林', '追云', '守山'] },
+            { name: '蓬莱海事大学', color: '#6E759E',
+                poem: '崖岸穿云卷怒涛，清风三尺削蓬蒿。古来侠客俱已矣，天下谁人共萧骚。', master: '方乾', gender: '男',
+                birth: '0684年12月16日', branch: '', founded: '公元前194', titles: ['观澜', '听潮', '逐浪', '观星', '栖云', '望瀛',
+                    '渡溟'
+                ] },
+            { name: '衍天天文学院', color: '#8A7EC5',
+                poem: '象载古今循大道，星占太乙衍天机。不求一世红尘梦，但问千年月朗稀。', master: '萧卿云', gender: '男', birth: '',
+                branch: '', founded: '', titles: ['紫微', '太微', '天市', '观辰', '测曜', '占罡', '推星'] },
+            { name: '大唐凌雪国安大学', color: '#B64546',
+                poem: '山河覆血风波恶，吴钩拂拭与君同。此身未悔补天裂，哪问青史载浮沉。', master: '李俶', gender: '男', birth: '',
+                branch: '', founded: '0699', titles: ['执令', '伺影', '匿踪', '藏锋', '窥局', '循踪', '守秘'] },
+            { name: '君山丐帮大学', color: '#9B7F5F',
+                poem: '搅动君山五十州，风尘几历尽翩遥。散罢千金未束手，餐风吞酒不寂寥。', master: '郭岩', gender: '男', birth: '',
+                branch: '', founded: '0718', titles: ['霸下', '宪章', '蒲牢', '睚眦', '囚牛', '螭吻', '椒图', '嘲风'] },
+            { name: '舟山刀宗大学', color: '#7A9BBE',
+                poem: '断雨穿风斩不平，何须四海惜浮名。凌云百战砺心铁，修得孤锋照此生。', master: '谢云流', gender: '男', birth: '',
+                branch: '纯阳子一脉', founded: '0740', titles: ['孤锋', '砺刃', '断芒', '破锋', '斩尘', '溯锋', '淬刃'] },
+            { name: '北天药宗大学', color: '#3F837E',
+                poem: '道是所痴皆药石，敢同生死簿上试。人间几度披霜雪，留春与君最萦思。', master: '陈月', gender: '女',
+                birth: '0737年6月25日', branch: '', founded: '0758', titles: ['灵兰', '探微', '百药', '鬼手', '巫祝', '凝草',
+                '怀芳'] },
+            { name: '大理段氏大学', color: '#B2B2B2',
+                poem: '苍山雪月映银钩，天南一指定乾坤。白衣胜雪逍遥客，仗剑江湖不染尘。', master: '段慎思', gender: '男', birth: '',
+                branch: '', founded: '唐开元年间', titles: ['修禅', '御剑', '镇南', '守境', '悟武', '参佛', '承宗'] },
+        ];
+
+        const imagePresetData = [
+            { name: '君山丐帮大学', url: 'https://i.ibb.co/JwQLXcSp/IMG-20260720-192953.jpg' },
+            { name: '大唐凌雪国安大学', url: 'https://i.ibb.co/LDXrMTRD/IMG-20260720-192944.jpg' },
+            { name: '长歌音乐学院', url: 'https://i.ibb.co/CKrD8WtK/IMG-20260720-192937.jpg' },
+            { name: '长歌学院', url: 'https://i.ibb.co/hRBbKqkH/IMG-20260720-192926.jpg' },
+            { name: '凌雪国安大学', url: 'https://i.ibb.co/1G5qPp6z/Image-1784542350994-100.jpg' },
+            { name: '江南藏剑兵工学院', url: 'https://i.ibb.co/JwHLBMyG/1784541807984.jpg' },
+            { name: '浙江藏剑财经大学', url: 'https://i.ibb.co/mFGQzZg4/1784541787731.jpg' },
+            { name: '藏剑大学', url: 'https://i.ibb.co/Tx0FYjFB/1784541772273.jpg' },
+            { name: '江南藏剑兵工学院', url: 'https://i.ibb.co/Yvxzhzp/1784541756723.jpg' },
+            { name: '青岩万花医科大学', url: 'https://i.ibb.co/Kzscggn5/Image-1784540118798-582.jpg' },
+            { name: '青岩万花综合大学', url: 'https://i.ibb.co/KpG98DCf/Image-1784540117346-121.jpg' },
+            { name: '青岩万花综合大学', url: 'https://i.ibb.co/JWcnzd9t/Image-1784540115978-582.jpg' },
+            { name: '青岩万花中医药大学', url: 'https://i.ibb.co/Fq8VqFKH/Image-1784540114642-813.jpg' },
+            { name: '大理段氏大学', url: 'https://i.ibb.co/N26rC1S2/Image-1784519682276-519.jpg' },
+            { name: '大理段氏民族学院', url: 'https://i.ibb.co/k69N2gRy/Image-1784519680705-365.jpg' },
+            { name: '河朔霸刀兵工学院', url: 'https://i.ibb.co/Y7JXw9qZ/Image-1784519678595-442.jpg' },
+            { name: '霸刀大学', url: 'https://i.ibb.co/21v9FJFX/Image-1784519677284-134.jpg' },
+            { name: '雁门苍云边防学院', url: 'https://i.ibb.co/4ZpJ4f2q/Image-1784519667824-749.jpg' },
+            { name: '雁门苍云大学', url: 'https://i.ibb.co/Mk8vPHrg/Image-1784519666479-595.jpg' },
+            { name: '苗疆五毒民族大学', url: 'https://i.ibb.co/xSrC8v6C/Image-1784519664905-364.jpg' },
+            { name: '南疆五仙大学', url: 'https://i.ibb.co/m5c4SSKP/Image-1784519663463-671.jpg' },
+            { name: '嵩山少林佛学院', url: 'https://i.ibb.co/1t8m7pcM/Image-1784519661863-287.jpg' },
+            { name: '少林学院', url: 'https://i.ibb.co/gM19kPJV/Image-1784519660497-979.jpg' },
+            { name: '蜀中唐门机关学院', url: 'https://i.ibb.co/67fkfJdG/Image-1784519658815-286.jpg' },
+            { name: '唐门理工大学', url: 'https://i.ibb.co/dJk7h5L5/Image-1784519656808-363.jpg' },
+            { name: '北天药宗医科大学', url: 'https://i.ibb.co/MxC0DvLj/Image-1784519654398-979.jpg' },
+            { name: '北天药宗大学', url: 'https://i.ibb.co/FLwbcWLb/Image-1784519653031-978.jpg' },
+            { name: '舟山刀宗武术学院', url: 'https://i.ibb.co/zTxNV5zj/Image-1784519649487-901.jpg' },
+            { name: '刀宗大学', url: 'https://i.ibb.co/dsTvWFp2/Image-1784519648182-209.jpg' },
+            { name: '万花医科大学', url: 'https://i.ibb.co/gbzRkXvt/Image-1784519622219-977.jpg' },
+            { name: '万花大学', url: 'https://i.ibb.co/PdZs0VN/Image-1784519621002-361.jpg' },
+            { name: '浙江藏剑兵工学院', url: 'https://i.ibb.co/67WcX5vJ/1784519530801.jpg' },
+            { name: '藏剑财经大学', url: 'https://i.ibb.co/YBJKMqSH/1784519447873.jpg' },
+            { name: '天策国防大学', url: 'https://i.ibb.co/b0ypFp5/1784518584117.jpg' },
+            { name: '洛阳天策国防大学', url: 'https://i.ibb.co/C5phf0vV/1784518550290.jpg' },
+            { name: '君山丐帮体育学院', url: 'https://i.ibb.co/twG10mQK/1784518439927.jpg' },
+            { name: '岭南万灵农业大学', url: 'https://i.ibb.co/9H90kBcS/Image-1784459049967-251.jpg' },
+            { name: '万灵大学', url: 'https://i.ibb.co/ksBqXP48/Image-1784459048553-20.jpg' },
+            { name: '西域明教民族学院', url: 'https://i.ibb.co/VpJ01bsd/Image-1784457911982-798.jpg' },
+            { name: '明教大学', url: 'https://i.ibb.co/gb09mngD/Image-1784457910356-490.jpg' },
+            { name: '纯阳宫学院', url: 'https://i.ibb.co/FqqNXPyc/Image-1784456385959-92.jpg' },
+            { name: '纯阳宫道教学院', url: 'https://i.ibb.co/PZnDf6th/Image-1784456384744-553.jpg' },
+            { name: '衍天学院', url: 'https://i.ibb.co/XxDqx7b6/Image-1784456366784-245.png' },
+            { name: '衍天天文学院', url: 'https://i.ibb.co/vxZvmqTw/Image-1784456364999-706.png' },
+            { name: '蓬莱大学', url: 'https://i.ibb.co/V8bpWgs/Image-1784456362419-90.jpg' },
+            { name: '蓬莱海事大学', url: 'https://i.ibb.co/PGZZt1KZ/Image-1784456357276-398.jpg' },
+            { name: '七秀舞蹈学院', url: 'https://i.ibb.co/cSQ6mtzj/Image-1784456355716-398.jpg' },
+            { name: '七秀学院', url: 'https://i.ibb.co/pvQgX0b3/Image-1784456352005-551.jpg' },
+        ];
+
+        const logoMap = {
+            '纯阳宫学院': '纯阳宫学院',
+            '七秀舞蹈学院': '七秀舞蹈学院',
+            '万花医科大学': '青岩万花医科大学',
+            '长歌音乐学院': '长歌音乐学院',
+            '藏剑财经大学': '浙江藏剑财经大学',
+            '天策国防大学': '天策国防大学',
+            '少林佛学院': '嵩山少林佛学院',
+            '唐门理工大学': '唐门理工大学',
+            '明教大学': '明教大学',
+            '南疆五仙大学': '南疆五仙大学',
+            '雁门苍云大学': '雁门苍云大学',
+            '河朔霸刀大学': '霸刀大学',
+            '万灵大学': '万灵大学',
+            '蓬莱海事大学': '蓬莱海事大学',
+            '衍天天文学院': '衍天天文学院',
+            '大唐凌雪国安大学': '大唐凌雪国安大学',
+            '君山丐帮大学': '君山丐帮大学',
+            '舟山刀宗大学': '刀宗大学',
+            '北天药宗大学': '北天药宗大学',
+            '大理段氏大学': '大理段氏大学',
+        };
+
+        function initPresets() {
+            const sel = document.getElementById('presetSelect');
+            sel.innerHTML = presetData.map((p, i) => `<option value="${i}">${p.name}</option>`).join('');
+            const selStudent = document.getElementById('presetSelectStudent');
+            selStudent.innerHTML = presetData.map((p, i) => `<option value="${i}">${p.name}</option>`).join('');
+            const imgSel = document.getElementById('builtinImageSelect');
+            imgSel.innerHTML = imagePresetData.map((img, i) => `<option value="${i}">${img.name}</option>`).join('');
+            sel.value = '4';
+            selStudent.value = '4';
+            applyPreset();
+        }
+
+        function applyPreset() {
+            const idx = document.getElementById('presetSelect').value;
+            applyPresetByIndex(idx);
+        }
+
+        function applyPresetStudent() {
+            const idx = document.getElementById('presetSelectStudent').value;
+            document.getElementById('presetSelect').value = idx;
+            applyPresetByIndex(idx);
+        }
+
+        function applyPresetByIndex(idx) {
+            if (idx === '') return;
+            const p = presetData[parseInt(idx)];
+            document.getElementById('customSchoolName').value = p.name;
+            document.getElementById('mainColor').value = p.color;
+            syncHex('mainColor');
+            document.getElementById('cardBgColor').value = p.color;
+            syncHex('cardBgColor');
+            document.getElementById('poemText').value = p.poem || '';
+            document.getElementById('displayName').value = p.master;
+            document.getElementById('displayGender').value = p.gender;
+            document.getElementById('displayBirth').value = p.birth || '';
+            document.getElementById('displayEnroll').value = p.founded ? (p.founded + '年9月1日') : '';
+            document.getElementById('displayDept').value = p.branch || '';
+            const titleSel = document.getElementById('titleSelect');
+            const titleSelHidden = document.getElementById('titleSelectHidden');
+            titleSel.innerHTML = p.titles.map(t => `<option value="${t}">${t}</option>`).join('');
+            titleSelHidden.innerHTML = p.titles.map(t => `<option value="${t}">${t}</option>`).join('');
+            if (p.titles.length) { titleSel.value = p.titles[0];
+                titleSelHidden.value = p.titles[0]; }
+            const logoName = logoMap[p.name];
+            if (logoName) {
+                const foundIndex = imagePresetData.findIndex(img => img.name === logoName);
+                if (foundIndex >= 0) {
+                    document.getElementById('builtinImageSelect').value = foundIndex;
+                    const img = imagePresetData[foundIndex];
+                    logoDataUrl = img.url;
+                    rawLogoDataUrl = img.url;
+                    removeLogoWhiteBg();
+                    return;
+                }
+            }
+            updateAll();
+        }
+
+        function applyTitle() {
+            const title = document.getElementById('titleSelect').value;
+            const classNum = document.getElementById('classNumber').value;
+            document.getElementById('displayDept').value = title + '分院' + classNum + '班';
+            updateAll();
+        }
+
+        function applyTitleHidden() {
+            const title = document.getElementById('titleSelectHidden').value;
+            const classNum = document.getElementById('classNumberHidden').value;
+            document.getElementById('displayDept').value = title + '分院' + classNum + '班';
+            document.getElementById('titleSelect').value = title;
+            document.getElementById('classNumber').value = classNum;
+            updateAll();
+        }
+
+        function updateTitlePreview() {}
+
+        function removeLogoWhiteBg() {
+            if (!rawLogoDataUrl) return;
+            const img = new Image();
+            img.crossOrigin = "Anonymous";
+            img.onload = function() {
+                const c = document.createElement('canvas');
+                c.width = img.width;
+                c.height = img.height;
+                const ctx = c.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+                const data = ctx.getImageData(0, 0, img.width, img.height).data;
+                for (let i = 0; i < data.length; i += 4)
+                    if (data[i] > 210 && data[i + 1] > 210 && data[i + 2] > 210) data[i + 3] = 0;
+                ctx.putImageData(new ImageData(data, img.width, img.height), 0, 0);
+                logoDataUrl = c.toDataURL('image/png');
+                updateAll();
+            };
+            img.onerror = () => { logoDataUrl = rawLogoDataUrl;
+                updateAll(); };
+            img.src = rawLogoDataUrl;
+        }
+
+        function loadPhoto(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = ev => { document.getElementById('photoPreview').src = ev.target.result; };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function syncHex(id) { document.getElementById(id + 'Hex').value = document.getElementById(id).value; }
+
+        function syncColor(id) {}
+
+        // 学生滑块同步到管理员控件
+        function syncStudentScale() {
+            const val = document.getElementById('studentCardScale').value;
+            document.getElementById('cardScale').value = val;
+            document.getElementById('studentScaleVal').innerText = val;
+            document.getElementById('cardScaleD').innerText = val;
+            updateAll();
+        }
+
+        function syncStudentOffset() {
+            const xVal = document.getElementById('studentOffsetX').value;
+            const yVal = document.getElementById('studentOffsetY').value;
+            document.getElementById('cardOffsetX').value = xVal;
+            document.getElementById('cardOffsetY').value = yVal;
+            document.getElementById('studentOffsetXVal').innerText = xVal;
+            document.getElementById('studentOffsetYVal').innerText = yVal;
+            document.getElementById('cardOffsetXD').innerText = xVal;
+            document.getElementById('cardOffsetYD').innerText = yVal;
+            updateAll();
+        }
+
+        function updateAll() {
+            const school = document.getElementById('customSchoolName').value;
+            const main = document.getElementById('mainColor').value;
+            const textC = document.getElementById('textColor').value;
+            const cardBg = document.getElementById('cardBgColor').value;
+            const cardBgA = parseInt(document.getElementById('cardBgAlpha').value) / 100;
+            const useGrad = document.getElementById('useGradient').checked;
+            const gradOp = parseInt(document.getElementById('gradientOpacity').value) / 100;
+
+            const scale = parseFloat(document.getElementById('cardScale').value);
+            const offX = parseInt(document.getElementById('cardOffsetX').value);
+            const offY = parseInt(document.getElementById('cardOffsetY').value);
+            const schoolNameX = parseInt(document.getElementById('schoolNameX').value);
+            document.getElementById('schoolNameXVal').innerText = schoolNameX;
+            const padT = parseInt(document.getElementById('cardPadT').value);
+            const padB = parseInt(document.getElementById('cardPadB').value);
+            const padLR = parseInt(document.getElementById('cardPadLR').value);
+            const headerH = parseInt(document.getElementById('headerHeight').value);
+            const cardGap = parseInt(document.getElementById('cardGap').value);
+            const photoH = parseInt(document.getElementById('photoHeight').value);
+
+            const syncBack = document.getElementById('syncBackSize').checked;
+            const backPadT = syncBack ? padT : parseInt(document.getElementById('backPadT').value);
+            const backPadB = syncBack ? padB : parseInt(document.getElementById('backPadB').value);
+            const backPadLR = syncBack ? padLR : parseInt(document.getElementById('backPadLR').value);
+
+            const fSize = parseInt(document.getElementById('frontLogoSize').value);
+            const fX = parseInt(document.getElementById('frontLogoX').value);
+            const fY = parseInt(document.getElementById('frontLogoY').value);
+            const fOp = parseInt(document.getElementById('frontLogoOpacity').value) / 100;
+            const fMul = document.getElementById('frontMultiply').checked;
+            const fWhite = document.getElementById('frontWhite').checked;
+
+            const bSize = parseInt(document.getElementById('backLogoSize').value);
+            const bX = parseInt(document.getElementById('backLogoX').value);
+            const bY = parseInt(document.getElementById('backLogoY').value);
+            const bOp = parseInt(document.getElementById('backLogoOpacity').value) / 100;
+            const bMul = document.getElementById('backMultiply').checked;
+            const bWhite = document.getElementById('backWhite').checked;
+
+            const backTextX = parseInt(document.getElementById('backTextX').value);
+            const backTextY = parseInt(document.getElementById('backTextY').value);
+
+            const poem = document.getElementById('poemText').value;
+            const poemFont = document.getElementById('poemFont').value;
+            const poemSize = parseInt(document.getElementById('poemSize').value) + 'px';
+            const poemOp = parseInt(document.getElementById('poemOpacity').value) / 100;
+            const pTX = parseInt(document.getElementById('poemTopX').value);
+            const pTY = parseInt(document.getElementById('poemTopY').value);
+            const pBX = parseInt(document.getElementById('poemBotX').value);
+            const pBY = parseInt(document.getElementById('poemBotY').value);
+
+            const infoMargin = parseInt(document.getElementById('infoMarginLeft').value);
+
+            const container = document.getElementById('exportContainer');
+            container.style.transform = `scale(${scale}) translate(${offX}px, ${offY}px)`;
+            container.style.gap = cardGap + 'px';
+
+            document.querySelectorAll('.card-wrapper').forEach(el => {
+                el.style.backgroundColor =
+                    `rgba(${parseInt(cardBg.slice(1,3),16)},${parseInt(cardBg.slice(3,5),16)},${parseInt(cardBg.slice(5,7),16)},${cardBgA})`;
+            });
+            document.getElementById('frontCardBody').style.padding = `${padT}px ${padLR}px ${padB}px`;
+            document.getElementById('backCardFace').style.padding = `${backPadT}px ${backPadLR}px ${backPadB}px`;
+            document.querySelector('.photo-section').style.height = photoH + 'px';
+
+            const headerBar = document.getElementById('headerBar');
+            headerBar.style.height = headerH + 'px';
+            headerBar.style.background = useGrad ? `linear-gradient(to right, ${main}, rgba(255,255,255,${gradOp}))` :
+                main;
+
+            document.getElementById('schoolNameText').textContent = school;
+            document.getElementById('schoolNameText').style.color = textC;
+            document.getElementById('schoolNameText').style.transform = `translateX(${schoolNameX}px)`;
+
+            const setFont = (el, font, size, weight, italic = false) => {
+                if (!el) return;
+                el.style.fontFamily = font;
+                el.style.fontSize = size;
+                el.style.fontWeight = weight;
+                el.style.fontStyle = italic ? 'italic' : 'normal';
+            };
+            setFont(document.getElementById('schoolNameText'), document.getElementById('fontSchool').value, parseInt(
+                document.getElementById('fontSchoolSize').value) + 'px', document.getElementById('fontSchoolWeight')
+                .value);
+            setFont(document.getElementById('cardTitleEl'), document.getElementById('fontCardTitle').value, parseInt(
+                document.getElementById('fontCardTitleSize').value) + 'px', document.getElementById(
+                'fontCardTitleWeight').value, document.getElementById('cardTitleItalic').checked);
+            document.getElementById('cardTitleEl').style.color = textC;
+            document.querySelectorAll('#mainInfoSection .info-value').forEach(el => setFont(el, document.getElementById(
+                'fontInfo').value, parseInt(document.getElementById('fontInfoSize').value) + 'px', document
+                .getElementById('fontInfoWeight').value));
+            document.getElementById('mainInfoSection').style.marginLeft = infoMargin + 'px';
+            setFont(document.getElementById('backTitleH3'), document.getElementById('fontBackTitle').value, parseInt(
+                document.getElementById('fontBackTitleSize').value) + 'px', document.getElementById('fontBackTitleWeight')
+                .value);
+            setFont(document.getElementById('rulesContent'), document.getElementById('fontRules').value, parseInt(document
+                .getElementById('fontRulesSize').value) + 'px', document.getElementById('fontRulesWeight').value);
+            document.getElementById('rulesContent').innerHTML = document.getElementById('rulesTextarea').value.replace(
+                /\n/g, '<br>').replace(/xxxx大学/g, school);
+            setFont(document.getElementById('studentIdInput'), document.getElementById('fontFooter').value, parseInt(
+                document.getElementById('fontFooterSize').value) + 'px', document.getElementById('fontFooterWeight')
+                .value);
+            setFont(document.getElementById('phoneInput'), document.getElementById('fontFooter').value, parseInt(document
+                .getElementById('fontFooterSize').value) + 'px', document.getElementById('fontFooterWeight').value);
+            document.getElementById('backTextArea').style.transform = `translate(${backTextX}px, ${backTextY}px)`;
+
+            const fLogo = document.getElementById('frontLogo');
+            if (fLogo) {
+                fLogo.src = logoDataUrl || '';
+                fLogo.style.width = fSize + 'px';
+                fLogo.style.height = fSize + 'px';
+                fLogo.style.left = fX + 'px';
+                fLogo.style.top = '50%';
+                fLogo.style.transform = `translate(0, -50%) translateY(${fY}px)`;
+                fLogo.style.opacity = fOp;
+                fLogo.style.filter = fWhite ? 'brightness(0) invert(1)' : 'none';
+                fLogo.style.mixBlendMode = fMul ? 'multiply' : 'normal';
+            }
+            const bLogo = document.getElementById('backLogo');
+            if (bLogo) {
+                bLogo.src = logoDataUrl || '';
+                bLogo.style.width = bSize + 'px';
+                bLogo.style.height = bSize + 'px';
+                bLogo.style.transform = `translate(${bX}px, ${bY}px)`;
+                bLogo.style.opacity = bOp;
+                bLogo.style.filter = bWhite ? 'brightness(0) invert(1)' : 'none';
+                bLogo.style.mixBlendMode = bMul ? 'multiply' : 'normal';
+            }
+
+            const poemDiv = document.getElementById('poemWatermark');
+            if (poem.trim()) {
+                const lines = poem.split(/[，。]/).filter(l => l.trim());
+                let html = '';
+                if (lines.length >= 2) html +=
+                    `<div style="font-family:${poemFont};font-size:${poemSize};position:absolute;left:calc(50% + ${pTX}px);top:calc(30% + ${pTY}px);transform:translate(-50%,-50%);opacity:${poemOp};writing-mode:vertical-rl;">${lines[0]}<br>${lines[1]}</div>`;
+                if (lines.length >= 4) html +=
+                    `<div style="font-family:${poemFont};font-size:${poemSize};position:absolute;left:calc(50% + ${pBX}px);bottom:calc(30% + ${pBY}px);transform:translate(-50%,-50%);opacity:${poemOp};writing-mode:vertical-rl;">${lines[2]}<br>${lines[3]}</div>`;
+                poemDiv.innerHTML = html;
+            } else poemDiv.innerHTML = '';
+        }
+
+        function saveCardAsImage() {
+            html2canvas(document.getElementById('exportContainer'), { scale: 2, useCORS: true,
+                    backgroundColor: '#FCFAF5' })
+                .then(canvas => {
+                    const a = document.createElement('a');
+                    a.download = '学生证.png';
+                    a.href = canvas.toDataURL('image/png');
+                    a.click();
+                }).catch(() => alert('导出失败，可截图保存'));
+        }
+
+        function loadBuiltinImage() {
+            const idx = document.getElementById('builtinImageSelect').value;
+            if (idx !== '') {
+                const img = imagePresetData[parseInt(idx)];
+                logoDataUrl = img.url;
+                rawLogoDataUrl = img.url;
+                removeLogoWhiteBg();
+            }
+        }
+
+        function handleLogoUpload(e) {}
+
+        function handleTextureUpload(e) {}
+
+        window.onload = function() {
+            document.getElementById('rulesTextarea').value =
+                '1. 请将本卡贴近感应区使用。\n2. 请勿将本卡弯折或靠近热源。\n3. 遗失或损坏请及时挂失补办。\n4. 本卡仅限本人使用，不得转借。\n5. 本卡由xxxx大学颁发，如遗失请联系学院官方电话补办。';
+            populateFontSelects();
+            initPresets();
+            document.getElementById('builtinImageSelect').value = '6';
+            loadBuiltinImage();
+            // 同步学生滑块初始值
+            document.getElementById('studentCardScale').value = '0.9';
+            document.getElementById('studentOffsetX').value = '-255';
+            document.getElementById('studentOffsetY').value = '50';
+            document.getElementById('studentScaleVal').innerText = '0.9';
+            document.getElementById('studentOffsetXVal').innerText = '-255';
+            document.getElementById('studentOffsetYVal').innerText = '50';
+            updateAll();
+        };
+    </script>
+</body>
+</html>
+<!-- 代码由此结束 -->
+        </template>
+        <!-- 槽位3（未启用） -->
+        <template id="tool-code-3">
+<!-- 代码从此开始 -->
+<!DOCTYPE html><html><head><meta charset="UTF-8"><title>工具3</title></head><body style="display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:sans-serif;background:#f9fbf7;"><p>请在此粘贴代码</p></body></html>
+<!-- 代码由此结束 -->
+        </template>
+        <!-- 槽位4 -->
+        <template id="tool-code-4">
+<!-- 代码从此开始 -->
+<!DOCTYPE html><html><head><meta charset="UTF-8"><title>工具4</title></head><body style="display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:sans-serif;background:#f9fbf7;"><p>请在此粘贴代码</p></body></html>
+<!-- 代码由此结束 -->
+        </template>
+        <!-- 槽位5 -->
+        <template id="tool-code-5">
+<!-- 代码从此开始 -->
+<!DOCTYPE html><html><head><meta charset="UTF-8"><title>工具5</title></head><body style="display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:sans-serif;background:#f9fbf7;"><p>请在此粘贴代码</p></body></html>
+<!-- 代码由此结束 -->
+        </template>
+        <!-- 槽位6 -->
+        <template id="tool-code-6">
+<!-- 代码从此开始 -->
+<!DOCTYPE html><html><head><meta charset="UTF-8"><title>工具6</title></head><body style="display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:sans-serif;background:#f9fbf7;"><p>请在此粘贴代码</p></body></html>
+<!-- 代码由此结束 -->
+        </template>
+        <!-- 槽位7 -->
+        <template id="tool-code-7">
+<!-- 代码从此开始 -->
+<!DOCTYPE html><html><head><meta charset="UTF-8"><title>工具7</title></head><body style="display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:sans-serif;background:#f9fbf7;"><p>请在此粘贴代码</p></body></html>
+<!-- 代码由此结束 -->
+        </template>
+        <!-- 槽位8 -->
+        <template id="tool-code-8">
+<!-- 代码从此开始 -->
+<!DOCTYPE html><html><head><meta charset="UTF-8"><title>工具8</title></head><body style="display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:sans-serif;background:#f9fbf7;"><p>请在此粘贴代码</p></body></html>
+<!-- 代码由此结束 -->
+        </template>
+        <!-- 槽位9 -->
+        <template id="tool-code-9">
+<!-- 代码从此开始 -->
+<!DOCTYPE html><html><head><meta charset="UTF-8"><title>工具9</title></head><body style="display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:sans-serif;background:#f9fbf7;"><p>请在此粘贴代码</p></body></html>
+<!-- 代码由此结束 -->
+        </template>
+    </div>
+
+    <script>
+        (function() {
+            // ===================== 工具配置（只需改名称/图标/enabled） =====================
+            const toolsConfig = [
+                { id: 1, name: '校徽制作工具', icon: '🏫', enabled: true, tintClass: 'card-tint-1' },
+                { id: 2, name: '学生证制作工具', icon: '📋', enabled: true, tintClass: 'card-tint-2' },
+                { id: 3, name: '工具槽位3', icon: '🔧', enabled: false, tintClass: 'card-tint-3' },
+                { id: 4, name: '工具槽位4', icon: '🎨', enabled: false, tintClass: 'card-tint-4' },
+                { id: 5, name: '工具槽位5', icon: '📐', enabled: false, tintClass: 'card-tint-5' },
+                { id: 6, name: '工具槽位6', icon: '📝', enabled: false, tintClass: 'card-tint-6' },
+                { id: 7, name: '工具槽位7', icon: '🖼️', enabled: false, tintClass: 'card-tint-7' },
+                { id: 8, name: '工具槽位8', icon: '🎵', enabled: false, tintClass: 'card-tint-8' },
+                { id: 9, name: '工具槽位9', icon: '⚙️', enabled: false, tintClass: 'card-tint-9' }
+            ];
+
+            // 获取工具 HTML（从对应 <template> 中读取）
+            function getToolHtml(id) {
+                const tpl = document.getElementById(`tool-code-${id}`);
+                return tpl ? tpl.innerHTML.trim() : '';
+            }
+
+            // ===================== 核心引擎 =====================
+            const mainView = document.getElementById('mainView');
+            const toolView = document.getElementById('toolView');
+            const toolsGrid = document.getElementById('toolsGrid');
+            const emptyState = document.getElementById('emptyState');
+            const toolIframe = document.getElementById('toolIframe');
+            const iframeWrapper = document.getElementById('iframeWrapper');
+            const currentToolName = document.getElementById('currentToolName');
+            const btnBack = document.getElementById('btnBack');
+            let currentToolId = null;
+
+            function renderToolCards() {
+                toolsGrid.innerHTML = '';
+                const enabledTools = toolsConfig.filter(t => t.enabled);
+                emptyState.classList.toggle('show', enabledTools.length === 0);
+                enabledTools.forEach(tool => {
+                    const card = document.createElement('div');
+                    card.className = `tool-card ${tool.tintClass}`;
+                    card.setAttribute('data-tool-id', tool.id);
+                    card.setAttribute('role', 'button');
+                    card.setAttribute('tabindex', '0');
+                    card.innerHTML = `<span class="tool-icon">${tool.icon}</span><span class="tool-name">${tool.name}</span><span class="tool-hint">点击使用 →</span>`;
+                    card.addEventListener('click', () => openTool(tool.id));
+                    card.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' ') { e.preventDefault(); openTool(tool.id); } });
+                    toolsGrid.appendChild(card);
+                });
+            }
+
+            function findToolById(id) { return toolsConfig.find(t => t.id === id); }
+
+            function openTool(toolId) {
+                const tool = findToolById(toolId);
+                const htmlCode = getToolHtml(toolId);
+                if (!tool || !htmlCode) return;
+                currentToolId = toolId;
+                currentToolName.textContent = tool.name;
+                iframeWrapper.classList.add('loading');
+                requestAnimationFrame(() => {
+                    toolIframe.srcdoc = htmlCode;
+                    const onLoad = () => { iframeWrapper.classList.remove('loading'); toolIframe.removeEventListener('load', onLoad); };
+                    toolIframe.addEventListener('load', onLoad, { once: true });
+                    setTimeout(() => iframeWrapper.classList.remove('loading'), 1500);
+                });
+                mainView.style.display = 'none';
+                toolView.classList.add('active');
+                toolView.style.display = 'block';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                updateHash(toolId);
+            }
+
+            function goBack() {
+                toolIframe.srcdoc = '';
+                currentToolId = null;
+                toolView.classList.remove('active');
+                toolView.style.display = 'none';
+                mainView.style.display = '';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (window.location.hash) history.replaceState(null, '', location.pathname);
+            }
+
+            btnBack.addEventListener('click', goBack);
+            document.addEventListener('keydown', e => { if (e.key==='Escape' && toolView.classList.contains('active')) goBack(); });
+
+            function updateHash(id) { if (id) history.pushState({toolId:id}, '', `#tool-${id}`); }
+            window.addEventListener('hashchange', () => {
+                const match = location.hash.match(/^#tool-(\d+)$/);
+                if (match) {
+                    const id = parseInt(match[1],10);
+                    const tool = findToolById(id);
+                    if (tool?.enabled && getToolHtml(id)) {
+                        if (currentToolId !== id) openTool(id);
+                    } else goBack();
+                }
+            });
+            if (location.hash) {
+                const match = location.hash.match(/^#tool-(\d+)$/);
+                if (match) setTimeout(() => {
+                    const id = parseInt(match[1],10);
+                    const tool = findToolById(id);
+                    if (tool?.enabled && getToolHtml(id)) openTool(id);
+                }, 50);
+            }
+
+            renderToolCards();
+            console.log('🐱 工具库已就绪。搜索“代码从此开始”即可定位粘贴区域，再也不怕乱码！');
+        })();
+    </script>
+</body>
+</html>
